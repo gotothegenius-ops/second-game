@@ -50,6 +50,7 @@ class Handler(BaseHTTPRequestHandler):
                 tick();r=g['round'];data={k:v for k,v in g.items() if k not in ('tokens','players','results')}
                 data.update(players=[{'id':i,'name':n,'done':i in g['results']} for i,n in g['players'].items()],results=g['results'] if g['phase']=='reveal' else {},target=TARGETS[r] if r>=0 else None,targets=TARGETS,serverNow=now(),joinUrl=self.base()+'/play')
                 return self.send(data)
+        if p in ('/favicon.png','/favicon.ico','/apple-touch-icon.png'):return self.send((ROOT/'static/favicon.png').read_bytes(),'image/png')
         if p=='/qr.svg':
             f=io.BytesIO();qrcode.make(self.base()+'/play',image_factory=SvgPathImage).save(f);return self.send(f.getvalue(),'image/svg+xml')
         if p in ('/','/host','/screen','/play'):return self.send((ROOT/'static/index.html').read_bytes(),'text/html; charset=utf-8')
