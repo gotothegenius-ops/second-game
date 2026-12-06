@@ -1,0 +1,16 @@
+{
+  "name": "Точно в секунду",
+  "short_name": "Точно в секунду",
+  "display": "standalone",
+  "scope": "/",
+  "background_color": "#101114",
+  "theme_color": "#101114",
+  "icons": [
+    {
+      "src": "/dock-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
