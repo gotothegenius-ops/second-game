@@ -36,6 +36,8 @@ def action(d):
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*a):pass
     def base(self):
+        public=os.getenv('PUBLIC_URL','').strip().rstrip('/')
+        if public:return public
         domain=os.getenv('RAILWAY_PUBLIC_DOMAIN')
         return 'https://'+domain if domain else ('https://' if self.headers.get('X-Forwarded-Proto')=='https' else 'http://')+self.headers.get('Host','localhost')
     def send(self,data,typ='application/json; charset=utf-8',status=200):
@@ -55,7 +57,9 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/manifest.webmanifest':return self.send((ROOT/'static/manifest.webmanifest').read_bytes(),'application/manifest+json; charset=utf-8')
         if p=='/qr.svg':
             f=io.BytesIO();qrcode.make(self.base()+'/play',image_factory=SvgPathImage).save(f);return self.send(f.getvalue(),'image/svg+xml')
-        if p in ('/','/host','/screen','/play'):return self.send((ROOT/'static/index.html').read_bytes(),'text/html; charset=utf-8')
+        if p=='/':return self.send((ROOT/'static/hub.html').read_bytes(),'text/html; charset=utf-8')
+        if p=='/hub.js':return self.send((ROOT/'static/hub.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p in ('/host','/screen','/play'):return self.send((ROOT/'static/index.html').read_bytes(),'text/html; charset=utf-8')
         if p in ('/app.js','/style.css'):return self.send((ROOT/'static'/p[1:]).read_bytes(),'application/javascript; charset=utf-8' if p.endswith('.js') else 'text/css; charset=utf-8')
         return self.send({'error':'Не найдено'},status=404)
     def do_POST(self):
@@ -64,6 +68,9 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length',0));require(0<=n<=8192,'Некорректный запрос');d=json.loads(self.rfile.read(n));require(isinstance(d,dict),'Некорректный запрос')
             with lock:
                 tick()
+                if p=='/api/auth':
+                    if not secrets.compare_digest(self.headers.get('X-Host-Key',''),key):return self.send({'error':'Нет доступа ведущего'},status=403)
+                    return self.send({'ok':True})
                 if p=='/api/host':
                     if not secrets.compare_digest(self.headers.get('X-Host-Key',''),key):return self.send({'error':'Нет доступа ведущего'},status=403)
                     action(d);return self.send({'ok':True})
