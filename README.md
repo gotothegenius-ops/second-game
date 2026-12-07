@@ -1,3 +1,3 @@
-# Точно в секунду
+# Мои интерактивы — единый сервер
 
-Railway: deploy this directory as a GitHub repository, create a public service domain, set HOST_KEY to a long random secret. Open https://YOUR-DOMAIN/host?key=YOUR-HOST-KEY for the host, /play for participants, /screen for audience. Only one replica. Game state is in memory and resets on service restart.
+Timeweb App Platform: branch interactive-hub, Dockerfile, root directory, port 8765, environment HOST_KEY (a unique long random secret). Optionally set PUBLIC_URL=https://your-domain after deployment if the generated QR address is incorrect. Home: /; host: /host; participants: /play; audience: /screen; health: /health. One Python process, one replica; no database required for the timing game. In-memory sessions reset on redeploy. Add future game modules and routes under their own URL namespaces to this application. The main branch remains the Railway fallback.
