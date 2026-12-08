@@ -1,0 +1,52 @@
+import json, os, subprocess, sys, time, urllib.request, urllib.error
+from pathlib import Path
+os.environ['HOST_KEY']='smoke-test-only'
+os.environ['PORT']='18765'
+os.environ['PUBLIC_URL']='http://127.0.0.1:18765'
+p=subprocess.Popen([sys.executable,'server.py'],env=os.environ.copy())
+base='http://127.0.0.1:18765'
+def req(path,data=None,headers=None):
+    h=dict(headers or {})
+    if data is not None:h['Content-Type']='application/json'
+    q=urllib.request.Request(base+path,data=None if data is None else json.dumps(data).encode(),headers=h)
+    with urllib.request.urlopen(q,timeout=3) as r:
+        raw=r.read()
+        return json.loads(raw) if r.headers.get_content_type()=='application/json' else raw
+try:
+    for _ in range(30):
+        try:
+            assert req('/health')['ok']
+            break
+        except OSError:time.sleep(.2)
+    else:raise AssertionError('Server failed to start')
+    assert b'Wedding Quiz' in req('/')
+    assert b'Wedding Quiz' in req('/quiz/play')
+    assert b'<svg' in req('/quiz/qr.svg')
+    assert req('/api/state')['phase']=='lobby'
+    a=req('/quiz/api/join',{'name':'Team A'})
+    b=req('/quiz/api/join',{'name':'Team B'})
+    host={'X-Host-Key':'smoke-test-only'}
+    def action(c):return req('/quiz/api/host',{'command':c},host)
+    try:action('invalid')
+    except urllib.error.HTTPError as e:assert e.code==400
+    else:raise AssertionError('Invalid command accepted')
+    action('start')
+    answers=[1,3,0,2,1,3,0,2,3,0]
+    for i,correct in enumerate(answers):
+        s=req('/quiz/api/state')
+        assert s['round']==i and s['phase']=='active'
+        assert 'correct' not in s['question']
+        for t,choice in [(a,correct),(b,(correct+1)%4)]:
+            req('/quiz/api/answer',{'choice':choice,'round':i,'generation':t['generation']},{'X-Team-Token':t['token']})
+        s=req('/quiz/api/state')
+        assert s['phase']=='reveal' and s['question']['correct']==correct
+        assert s['teams'][0]['score']==i+1 and s['teams'][1]['score']==0
+        action('next')
+    assert req('/quiz/api/state')['phase']=='finished'
+    action('reset')
+    assert not req('/quiz/api/state')['teams']
+    assert req('/api/state')['phase']=='lobby'
+    print('All wedding quiz smoke tests passed')
+finally:
+    p.terminate()
+    p.wait(timeout=5)
