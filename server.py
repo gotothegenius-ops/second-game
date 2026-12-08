@@ -33,6 +33,88 @@ def action(d):
         require(g['phase']=='lobby','Удаление только в лобби');g['players'].pop(d.get('id'),None);g['tokens'].pop(d.get('id'),None)
     elif c=='live':g['live']=bool(d.get('value'))
     else:raise ValueError('Неизвестная команда')
+
+# Wedding quiz: independent namespace, shares only the host secret and HTTP server.
+QUIZ_QUESTIONS=json.loads("[[\"Germany\",\"What do guests traditionally break at a German Polterabend?\",[\"Mirrors\",\"Plates\",\"Chairs\",\"Wine glasses\"],1,\"The couple cleans up the broken porcelain together for good luck.\"],[\"India\",\"What do the bride's relatives hide from the groom in the Joota Chupai tradition?\",[\"His phone\",\"His wedding ring\",\"His jacket\",\"His shoes\"],3,\"The groom negotiates to get his shoes back.\"],[\"Spain\",\"What do guests sometimes cut into pieces and sell at a Spanish wedding?\",[\"The groom's tie\",\"The bride's veil\",\"The groom's jacket\",\"The wedding bouquet\"],0,\"Guests buy pieces of the tie to give money to the couple.\"],[\"Scotland\",\"What can friends cover the bride or groom with during the Scottish blackening tradition?\",[\"Flowers and perfume\",\"Gold paint\",\"Eggs and flour\",\"Rice and sugar\"],2,\"Friends cover the bride or groom with messy substances.\"],[\"Fiji\",\"What unusual traditional gift is associated with marriage in Fiji?\",[\"A shark's fin\",\"A whale's tooth\",\"A giant seashell\",\"A golden coconut\"],1,\"A whale's tooth, called a tabua, is a valued ceremonial gift.\"],[\"Czechia\",\"How do newlyweds traditionally eat soup at a Czech wedding?\",[\"With their eyes closed\",\"Standing back to back\",\"From separate bowls\",\"From one bowl with one spoon\"],3,\"Sharing one bowl and spoon represents cooperation.\"],[\"South Korea\",\"What wooden animal does the groom traditionally present to the bride's family in Korea?\",[\"A goose\",\"A tiger\",\"An elephant\",\"A horse\"],0,\"The goose symbolizes devotion and fidelity.\"],[\"Greece\",\"What might a Greek bride write on the soles of her wedding shoes?\",[\"Her husband's name\",\"The wedding date\",\"The names of her single friends\",\"Her favourite song\"],2,\"According to one version of the tradition, friends whose names fade may marry next.\"],[\"Denmark\",\"What do the groom's friends traditionally cut after the wedding dance in Denmark?\",[\"His hair\",\"His shirt sleeves\",\"His shoelaces\",\"His socks\"],3,\"Friends take off his shoes and cut the ends of his socks.\"],[\"Sweden\",\"In a playful Swedish wedding tradition, what may female guests do when the bride leaves the room?\",[\"Kiss the groom\",\"Steal the wedding cake\",\"Take the bride's seat\",\"Take the wedding bouquet\"],0,\"When the groom leaves, male guests may kiss the bride.\"]]")
+QUIZ_HTML="<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Wedding Quiz | Tamara & Christian</title><style>\n*{box-sizing:border-box}body{margin:0;background:#17241f;color:#f8edda;font:17px system-ui,sans-serif;min-height:100vh}main{max-width:980px;margin:auto;padding:28px 18px 50px}header{text-align:center;margin:15px 0 32px}small,.muted{color:#c6c5b7}h1{font:clamp(38px,6vw,78px) Georgia,serif;margin:12px 0;color:#e9d4a9}h2{font:clamp(24px,4vw,48px) Georgia,serif;margin:16px 0}h3{font-size:20px}button,input{font:inherit;border-radius:12px;padding:14px 18px}button{background:#e5cea0;color:#19251f;border:0;cursor:pointer;font-weight:650;margin:5px 0}button:disabled{opacity:.55;cursor:default}input{width:100%;background:#22362e;color:white;border:1px solid #8e9b86;margin:8px 0}section{border:1px solid #6c7967;border-radius:20px;padding:clamp(16px,3vw,30px);background:#203128;margin:14px 0}.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.option{background:#2d4438;color:#f8edda;border:1px solid #7a8a73;text-align:left;padding:20px;min-height:74px;font-size:clamp(17px,2.4vw,29px);width:100%;overflow-wrap:anywhere}.right{background:#c9dfac;color:#17241f}.chosen{outline:3px solid #e8c783}.timer{font-size:32px;font-variant-numeric:tabular-nums;color:#ead3a5}.line{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:10px 0}.teams{display:flex;flex-wrap:wrap;gap:8px}.tag{border:1px solid #788d77;padding:8px 12px;border-radius:30px;overflow-wrap:anywhere}.wide{width:100%}#error{color:#ffb4a1;min-height:1.2em;text-align:center}#status{text-align:center;color:#e5cea0}.qr{display:block;width:min(240px,70vw);background:white;border-radius:10px;margin:12px auto}.center{text-align:center}.screen main{max-width:1300px}.screen .line{font-size:clamp(18px,2.8vw,35px)}a{color:#e5cea0}@media(max-width:600px){.options{grid-template-columns:1fr}main{padding-top:10px}.option{min-height:54px;padding:14px}.line{align-items:flex-start}} </style><main><header><small>TAMARA &amp; CHRISTIAN</small><h1>Wedding Quiz</h1><p class=\"muted\">Wedding traditions around the world</p></header><div id=\"status\"></div><div id=\"error\" role=\"alert\"></div><div id=\"login\"></div><div id=\"view\"></div></main><script>\nconst mode=location.pathname.endsWith('/host')?'host':location.pathname.endsWith('/screen')?'screen':'play';\ndocument.body.classList.add(mode);const el=id=>document.getElementById(id);\nconst esc=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));\nconst letters=['A','B','C','D'];let state=null,hostKey=sessionStorage.getItem('weddingHost')||'',auth=false,team=null,busy=false,nameDraft='',signature='',lastSuccess=0,clockAt=0,clockRemaining=0;\ntry{team=JSON.parse(localStorage.getItem('weddingTeam')||'null')}catch(e){}\nfunction error(msg){el('error').textContent=msg||''}\nasync function request(path,data,headers={}){const opts={cache:'no-store',headers};if(data!==undefined){opts.method='POST';opts.headers={...headers,'Content-Type':'application/json'};opts.body=JSON.stringify(data)}const res=await fetch('/quiz/api/'+path,opts);const result=await res.json();if(!res.ok)throw Error(result.error||'Request failed');return result}\nfunction teamHeaders(){return team?{'X-Team-Token':team.token}:{}}\nasync function operate(fn){if(busy)return;busy=true;error('');try{await fn();signature='';await poll()}catch(e){error(e.message)}finally{busy=false}}\nfunction login(){operate(async()=>{hostKey=el('key').value;await request('auth',{}, {'X-Host-Key':hostKey});auth=true;sessionStorage.setItem('weddingHost',hostKey);el('login').innerHTML=''})}\nfunction join(){operate(async()=>{team=await request('join',{name:nameDraft});localStorage.setItem('weddingTeam',JSON.stringify(team))})}\nfunction vote(choice){operate(async()=>{await request('answer',{choice,round:state.round,generation:state.generation},teamHeaders())})}\nfunction cmd(command,value){if(command==='reset'&&!confirm('Reset the game and remove all teams?'))return;operate(()=>request('host',{command,value},{'X-Host-Key':hostKey}))}\nfunction ranking(s){return '<section><h2>'+ (s.phase==='finished'?'Final results':'Leaderboard')+'</h2>'+s.teams.map((t,i)=>'<div class=\"line\"><span>'+ (i+1)+'. '+esc(t.name)+'</span><b>'+t.score+' / 10</b></div>').join('')+'</section>'}\nfunction render(s){const host=mode==='host',play=mode==='play';if(host&&!auth){if(!el('key'))el('login').innerHTML='<section><h2>Host access</h2><input id=\"key\" type=\"password\" placeholder=\"Host key\"><button class=\"wide\" onclick=\"login()\">Sign in</button></section>';el('view').innerHTML='';return}\nlet out='';if(s.phase==='lobby'){if(play&&!s.me){out='<section><h2>Enter your team name</h2><input id=\"name\" maxlength=\"40\" placeholder=\"Team name\" value=\"'+esc(nameDraft)+'\" oninput=\"nameDraft=this.value\"><button class=\"wide\" onclick=\"join()\">Join the game</button><p class=\"muted center\">One phone per team</p></section>'}else if(play){out='<section class=\"center\"><h2>'+esc(s.me.name)+'</h2><p>You are registered. Waiting for the host to start.</p></section>'}else{out='<section class=\"center\"><h2>Join the game</h2><img class=\"qr\" src=\"/quiz/qr.svg\" alt=\"Scan to join\"><p class=\"muted\">'+esc(s.joinUrl)+'</p><h3>'+s.teams.length+' teams ready</h3><div class=\"teams\">'+s.teams.map(t=>'<span class=\"tag\">'+esc(t.name)+(host?' <button style=\"padding:2px 8px\" onclick=\"cmd(\\'remove\\',\\''+t.id+'\\')\">×</button>':'')+'</span>').join('')+'</div></section>'}}\nelse if(s.phase==='finished'){out=ranking(s)}\nelse if(play&&!s.me){out='<section class=\"center\"><h2>The game has started</h2><p>Registration is closed. Please ask the host.</p></section>'}\nelse{out='<section><div class=\"line\"><small>QUESTION '+(s.round+1)+' / 10 · '+esc(s.question.country)+'</small><b class=\"timer\" id=\"timer\"></b></div><h2>'+esc(s.question.text)+'</h2><div class=\"options\">'+s.question.options.map((o,i)=>'<button class=\"option'+(s.question.correct===i?' right':'')+(s.me?.choice===i?' chosen':'')+'\" '+(play&&s.phase==='active'&&s.me?.choice==null?'onclick=\"vote('+i+')\"':'disabled')+'>'+letters[i]+'. '+esc(o)+'</button>').join('')+'</div>';\nif(s.phase==='active')out+='<p class=\"muted\">'+(play?(s.me?.choice!=null?'Answer received. Waiting for results.':'Choose one answer.'):(s.answered+' / '+s.teams.length+' teams answered'))+'</p>';\nelse out+='<h3>Correct answer: '+letters[s.question.correct]+'. '+esc(s.question.options[s.question.correct])+'</h3><p>'+esc(s.question.explanation)+'</p>';\nout+='</section>';if(s.phase==='reveal'&&!play)out+=ranking(s);if(play&&s.me)out+='<p class=\"center\">Your score: '+s.me.score+' / 10</p>'}\nif(host){out+='<section><h3>Host controls</h3><div class=\"line\"><button onclick=\"cmd(\\'start\\')\" '+(s.phase==='lobby'&&s.teams.length?'':'disabled')+'>Start quiz</button><button onclick=\"cmd(\\'close\\')\" '+(s.phase==='active'?'':'disabled')+'>Reveal answer</button><button onclick=\"cmd(\\'next\\')\" '+(s.phase==='reveal'?'':'disabled')+'>'+(s.round===9?'Show final results':'Next question')+'</button></div><button onclick=\"cmd(\\'reset\\')\">Reset game</button> <a href=\"/quiz/screen\" target=\"_blank\" rel=\"noopener\">Open audience screen</a></section>'}\nel('view').innerHTML=out}\nfunction updateClock(){const t=el('timer');if(t)t.textContent=state?.phase==='active'?Math.ceil(Math.max(0,clockRemaining-(performance.now()-clockAt))/1000)+'s':''}\nlet polling=false;async function poll(){if(polling)return;polling=true;try{const s=await request('state',undefined,teamHeaders());lastSuccess=Date.now();el('status').textContent='';if(team&&(!s.me||team.generation!==s.generation)){team=null;localStorage.removeItem('weddingTeam')}state=s;clockAt=performance.now();clockRemaining=s.remaining;const sig=JSON.stringify({...s,remaining:0});if(sig!==signature){signature=sig;render(s)}updateClock()}catch(e){el('status').textContent='Connection lost — reconnecting…'}finally{polling=false}}\n(async()=>{if(mode==='host'&&hostKey){try{await request('auth',{}, {'X-Host-Key':hostKey});auth=true}catch(e){sessionStorage.removeItem('weddingHost')}}await poll();setInterval(poll,750);setInterval(updateClock,150)})();\n</script></html>"
+quiz_lock=threading.RLock()
+def quiz_new():
+    return dict(generation=secrets.token_hex(12),phase='lobby',round=-1,deadline=0,started=0,teams={})
+quiz=quiz_new()
+def quiz_reveal():
+    if quiz['phase']!='active':return
+    correct=QUIZ_QUESTIONS[quiz['round']][3]
+    for team in quiz['teams'].values():
+        if team['choice']==correct:
+            team['score']+=1
+            team['total_ms']+=team['elapsed']
+    quiz['phase']='reveal'
+def quiz_tick():
+    if quiz['phase']=='active' and (now()>=quiz['deadline'] or all(t['choice'] is not None for t in quiz['teams'].values())):
+        quiz_reveal()
+def quiz_team(token):
+    if not token:return None
+    return next((t for t in quiz['teams'].values() if secrets.compare_digest(t['token'],token)),None)
+def quiz_start():
+    quiz.update(phase='active',round=quiz['round']+1,started=now())
+    quiz['deadline']=quiz['started']+20000
+    for t in quiz['teams'].values():t.update(choice=None,elapsed=0)
+def quiz_state(h):
+    rows=sorted(quiz['teams'].values(),key=lambda t:(-t['score'],t['total_ms'],t['name'].casefold()))
+    d=dict(generation=quiz['generation'],phase=quiz['phase'],round=quiz['round'],remaining=max(0,quiz['deadline']-now()) if quiz['phase']=='active' else 0,teams=[dict(id=t['id'],name=t['name'],score=t['score']) for t in rows],answered=sum(t['choice'] is not None for t in rows),joinUrl=h.base()+'/quiz/play')
+    t=quiz_team(h.headers.get('X-Team-Token',''))
+    d['me']=dict(name=t['name'],score=t['score'],choice=t['choice']) if t else None
+    if quiz['round']>=0 and quiz['phase']!='finished':
+        c,q,o,a,e=QUIZ_QUESTIONS[quiz['round']]
+        d['question']=dict(country=c,text=q,options=o)
+        if quiz['phase']=='reveal':d['question'].update(correct=a,explanation=e)
+    return d
+def quiz_get(h,p):
+    if p in ('/quiz','/quiz/','/quiz/play','/quiz/host','/quiz/screen'):return h.send(QUIZ_HTML,'text/html; charset=utf-8')
+    if p=='/quiz/qr.svg':
+        f=io.BytesIO();qrcode.make(h.base()+'/quiz/play',image_factory=SvgPathImage).save(f);return h.send(f.getvalue(),'image/svg+xml')
+    if p=='/quiz/api/state':
+        with quiz_lock:
+            quiz_tick();return h.send(quiz_state(h))
+    return h.send({'error':'Not found'},status=404)
+def quiz_post(h,p):
+    try:
+        n=int(h.headers.get('Content-Length',0));require(0<n<=8192,'Invalid request');d=json.loads(h.rfile.read(n));require(isinstance(d,dict),'Invalid request')
+        with quiz_lock:
+            quiz_tick()
+            if p in ('/quiz/api/auth','/quiz/api/host'):
+                if not secrets.compare_digest(h.headers.get('X-Host-Key',''),key):return h.send({'error':'Invalid host key'},status=403)
+                if p.endswith('/auth'):return h.send({'ok':True})
+                c=d.get('command')
+                if c=='start':
+                    require(quiz['phase']=='lobby' and bool(quiz['teams']),'Register teams first');quiz_start()
+                elif c=='next':
+                    require(quiz['phase']=='reveal','Reveal the answer first')
+                    if quiz['round']==len(QUIZ_QUESTIONS)-1:quiz['phase']='finished'
+                    else:quiz_start()
+                elif c=='close':
+                    require(quiz['phase']=='active','Question already closed');quiz_reveal()
+                elif c=='reset':
+                    quiz.clear();quiz.update(quiz_new())
+                elif c=='remove':
+                    require(quiz['phase']=='lobby','Only available in lobby');quiz['teams'].pop(d.get('value'),None)
+                else:raise ValueError('Unknown command')
+                return h.send({'ok':True})
+            if p=='/quiz/api/join':
+                name=str(d.get('name','')).strip()
+                require(quiz['phase']=='lobby','Registration is closed');require(1<=len(name)<=40,'Enter a team name (1–40 characters)');require(len(quiz['teams'])<40,'Lobby is full');require(not any(t['name'].casefold()==name.casefold() for t in quiz['teams'].values()),'This name is already taken')
+                i=secrets.token_hex(8);t=secrets.token_urlsafe(24)
+                quiz['teams'][i]=dict(id=i,token=t,name=name,score=0,total_ms=0,choice=None,elapsed=0)
+                return h.send(dict(id=i,token=t,generation=quiz['generation']))
+            if p=='/quiz/api/answer':
+                t=quiz_team(h.headers.get('X-Team-Token',''));require(t is not None and d.get('generation')==quiz['generation'],'Please join again');require(d.get('round')==quiz['round'],'Question changed')
+                if t['choice'] is not None:return h.send({'ok':True})
+                require(quiz['phase']=='active' and now()<quiz['deadline'],'Time is up')
+                c=d.get('choice');require(type(c) is int and 0<=c<4,'Invalid answer')
+                t.update(choice=c,elapsed=round(now()-quiz['started']));quiz_tick();return h.send({'ok':True})
+            return h.send({'error':'Not found'},status=404)
+    except (ValueError,TypeError,KeyError,OverflowError) as e:return h.send({'error':str(e)},status=400)
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*a):pass
     def base(self):
@@ -46,6 +128,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status);self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(data)
     def do_GET(self):
         p=urllib.parse.urlsplit(self.path).path
+        if p=='/quiz' or p.startswith('/quiz/'):return quiz_get(self,p)
         if p=='/health':return self.send({'ok':True})
         if p=='/api/state':
             with lock:
@@ -64,6 +147,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send({'error':'Не найдено'},status=404)
     def do_POST(self):
         p=urllib.parse.urlsplit(self.path).path
+        if p.startswith('/quiz/'):return quiz_post(self,p)
         try:
             n=int(self.headers.get('Content-Length',0));require(0<=n<=8192,'Некорректный запрос');d=json.loads(self.rfile.read(n));require(isinstance(d,dict),'Некорректный запрос')
             with lock:
