@@ -35,6 +35,7 @@ try:
     for i,correct in enumerate(answers):
         s=req('/quiz/api/state')
         assert s['round']==i and s['phase']=='active' and s['totalQuestions']==11
+        assert ' / ' in s['question']['text'] and all(' / ' in o for o in s['question']['options'])
         if i==7:assert s['question']['text']=='What was question number three about? / О чём был третий вопрос?' and s['question']['country']==''
         assert 'correct' not in s['question'] and 'hostNote' not in s
         assert all('score' not in t for t in s['teams'])
