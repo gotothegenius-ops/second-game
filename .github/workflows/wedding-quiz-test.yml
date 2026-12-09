@@ -1,7 +1,7 @@
 name: Wedding quiz smoke test
 on:
   push:
-    branches: [wedding-quiz]
+    branches: [wedding-quiz, interactive-hub]
   pull_request:
     branches: [interactive-hub]
 permissions:
