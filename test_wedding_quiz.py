@@ -35,14 +35,22 @@ try:
     for i,correct in enumerate(answers):
         s=req('/quiz/api/state')
         assert s['round']==i and s['phase']=='active'
-        assert 'correct' not in s['question']
+        assert 'correct' not in s['question'] and 'hostNote' not in s
+        assert all('score' not in t for t in s['teams'])
+        assert 'hostNote' not in req('/quiz/api/state',headers=host)
         for t,choice in [(a,correct),(b,(correct+1)%4)]:
             req('/quiz/api/answer',{'choice':choice,'round':i,'generation':t['generation']},{'X-Team-Token':t['token']})
         s=req('/quiz/api/state')
-        assert s['phase']=='reveal' and s['question']['correct']==correct
-        assert s['teams'][0]['score']==i+1 and s['teams'][1]['score']==0
+        assert s['phase']=='reveal' and 'correct' not in s['question'] and 'explanation' not in s['question'] and 'hostNote' not in s
+        assert all('score' not in t for t in s['teams'])
+        player=req('/quiz/api/state',headers={'X-Team-Token':a['token']})
+        assert 'score' not in player['me'] and 'hostNote' not in player
+        private=req('/quiz/api/state',headers=host)
+        assert private['hostNote']['correct']==correct and private['hostNote']['en'] and private['hostNote']['ru']
+        assert private['teams'][0]['score']==i+1 and private['teams'][1]['score']==0
         action('next')
-    assert req('/quiz/api/state')['phase']=='finished'
+    final=req('/quiz/api/state')
+    assert final['phase']=='finished' and [t['score'] for t in final['teams']]==[10,0]
     action('reset')
     assert not req('/quiz/api/state')['teams']
     assert req('/api/state')['phase']=='lobby'
