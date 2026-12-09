@@ -31,10 +31,11 @@ try:
     except urllib.error.HTTPError as e:assert e.code==400
     else:raise AssertionError('Invalid command accepted')
     action('start')
-    answers=[1,3,0,2,1,3,0,2,3,0]
+    answers=[1,3,0,2,1,3,0,1,2,3,0]
     for i,correct in enumerate(answers):
         s=req('/quiz/api/state')
-        assert s['round']==i and s['phase']=='active'
+        assert s['round']==i and s['phase']=='active' and s['totalQuestions']==11
+        if i==7:assert s['question']['text']=='What was question number three about?'
         assert 'correct' not in s['question'] and 'hostNote' not in s
         assert all('score' not in t for t in s['teams'])
         assert 'hostNote' not in req('/quiz/api/state',headers=host)
@@ -50,7 +51,7 @@ try:
         assert private['teams'][0]['score']==i+1 and private['teams'][1]['score']==0
         action('next')
     final=req('/quiz/api/state')
-    assert final['phase']=='finished' and [t['score'] for t in final['teams']]==[10,0]
+    assert final['phase']=='finished' and [t['score'] for t in final['teams']]==[11,0]
     action('reset')
     assert not req('/quiz/api/state')['teams']
     assert req('/api/state')['phase']=='lobby'
