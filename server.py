@@ -121,6 +121,81 @@ def quiz_post(h,p):
             return h.send({'error':'Not found'},status=404)
     except (ValueError,TypeError,KeyError,OverflowError) as e:return h.send({'error':str(e)},status=400)
 
+import re
+class Race:
+    def __init__(self):
+        self.players={}
+        self.reset()
+    def reset(self):
+        self.phase='wait'
+        self.round=secrets.token_hex(8)
+        self.winner=self.reason=''
+        self.start=self.end=0
+        for p in self.players.values():
+            p.update(x=0,v=0,seen=-10000,ready=False)
+    def advance(self,t):
+        if self.phase=='count' and t>=self.start:
+            self.phase='race'
+            self.last=self.start
+        if self.phase!='race':return
+        until=min(t,self.start+45000)
+        cars=list(self.players.values())
+        crossed=False
+        for p in cars:
+            if p['v']:
+                arrival=self.last+(1-p['x'])*32000/p['v']
+                if arrival<=min(until,p['seen']+550):
+                    crossed=True
+                    until=arrival
+        for p in cars:
+            dt=max(0,min(until,p['seen']+550)-self.last)
+            p['x']=min(1,p['x']+dt*p['v']/32000)
+            if crossed and p['x']>1-1e-10:p['x']=1
+        self.last=until
+        if crossed or until>=self.start+45000:
+            self.end=until
+            self.phase='done'
+            self.reason='Финиш' if crossed else 'Время вышло'
+            top=max(p['x'] for p in cars)
+            if top:self.winner=' • '.join(p['name'] for p in cars if p['x']==top)
+    def request(self,d,auth,t):
+        self.advance(t)
+        cmd=d.get('cmd')
+        token=str(d.get('token',''))
+        p=self.players.get(token)
+        def ready(q):return q['ready'] and t-q['seen']<2500
+        if cmd=='join' and not p:
+            name=' '.join(re.sub('[^а-яА-ЯёЁa-zA-Z0-9 _-]','',str(d.get('name',''))).split())[:14]
+            require(self.phase=='wait','Регистрация закрыта')
+            require(name,'Введи имя буквами или цифрами')
+            require(len(self.players)<20,'Все дорожки заняты')
+            require(all(q['name'].lower()!=name.lower() for q in self.players.values()),'Имя занято. Добавь цифру')
+            color=min(set(range(20))-{q['color'] for q in self.players.values()})
+            token=secrets.token_urlsafe(24)
+            p=dict(id=secrets.token_hex(8),name=name,color=color,seen=t,x=0,v=0,ready=False)
+            self.players[token]=p
+        if cmd=='mic' and p and d.get('round')==self.round:
+            v=float(d.get('power',0))
+            require(math.isfinite(v),'Проверь микрофон')
+            p.update(seen=t,ready=bool(d.get('ready')),v=min(1,max(0,v)) if d.get('ready') and self.phase=='race' else 0)
+        if cmd=='host':
+            require(auth,'Проверь ключ ведущего')
+            op=d.get('op')
+            if op=='kick' and self.phase=='wait':
+                self.players={k:q for k,q in self.players.items() if q['id']!=d.get('id')}
+            if op=='start' and self.phase=='wait':
+                require(self.players and all(map(ready,self.players.values())),'Дождись готовности или убери неактивных')
+                self.phase='count'
+                self.start=t+3000
+            if op in ('again','reset'):
+                if op=='reset':self.players.clear()
+                self.reset()
+        ms={'wait':0,'count':self.start-t,'race':self.start+45000-t,'done':self.end-self.start}[self.phase]
+        cars=[dict(id=q['id'],name=q['name'],color=q['color'],ready=ready(q),x=round(q['x'],6),v=round(q['v'],3) if self.phase=='race' and t-q['seen']<550 else 0) for q in self.players.values() if cmd not in ('mic','join') or q is p]
+        return dict(players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
+race=Race()
+race_lock=threading.Lock()
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*a):pass
     def base(self):
@@ -134,6 +209,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status);self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(data)
     def do_GET(self):
         p=urllib.parse.urlsplit(self.path).path
+        if p in ('/krik/host','/krik/screen','/krik/play','/krik/demo'):
+            return self.send((ROOT/'static/krik.html').read_bytes(),'text/html; charset=utf-8')
+        if p=='/krik/qr.svg':
+            f=io.BytesIO()
+            url=self.base().replace('http://','https://')+'/krik/play'
+            qrcode.make(url,image_factory=SvgPathImage).save(f)
+            return self.send(f.getvalue(),'image/svg+xml')
         if p=='/quiz' or p.startswith('/quiz/'):return quiz_get(self,p)
         if p=='/health':return self.send({'ok':True})
         if p=='/api/state':
@@ -156,6 +238,12 @@ class Handler(BaseHTTPRequestHandler):
         if p.startswith('/quiz/'):return quiz_post(self,p)
         try:
             n=int(self.headers.get('Content-Length',0));require(0<=n<=8192,'Некорректный запрос');d=json.loads(self.rfile.read(n));require(isinstance(d,dict),'Некорректный запрос')
+            if p=='/krik/api':
+                require(self.headers.get_content_type()=='application/json','Неверный формат')
+                auth=secrets.compare_digest(self.headers.get('X-Host-Key',''),key)
+                with race_lock:
+                    result=race.request(d,auth,now())
+                return self.send(result)
             with lock:
                 tick()
                 if p=='/api/auth':
@@ -180,4 +268,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__=='__main__':
     port=int(os.environ.get('PORT','8765'))
     print('Server listening on',port,flush=True)
+    ThreadingHTTPServer.request_queue_size=128
     ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()
+

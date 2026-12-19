@@ -1,0 +1,227 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Крик души</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100d29;color:#fff3dc;font: bold 18px system-ui;text-align:center}canvas{display:block;width:100%;image-rendering:pixelated}#sky{height:28vh}h1{font:italic 1000 clamp(32px,7vh,100px)/1 Arial,sans-serif;letter-spacing:-.05em;margin:0;color:#ffefb0;text-shadow:0 .06em #e94355,.045em .11em #48164f;transform:scaleX(1.1)}header{position:absolute;top:3vh;width:100%;overflow:hidden;padding-bottom:2vh;pointer-events:none}h2{font-size:clamp(24px,4vh,60px);margin:1vh 0}main{max-width:510px;margin:auto;padding:16px}input,button,a{display:inline-block;font:inherit;border:none;background:#32295b;color:white;padding:15px 20px;margin:6px 0;border-radius:8px;text-decoration:none}input{width:100%;border:2px solid #625389}button,a{cursor:pointer}button{background:#ffcf4c;color:#231137;box-shadow:0 4px #e86643;font-weight:900}button:disabled{opacity:.5}button:hover{filter:brightness(1.15)}p{color:#c6c1ec;font-weight:500;line-height:1.45}small{color:#77fce9;letter-spacing:2px}#msg{position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);background:#ab1542;padding:10px;z-index:5;max-width:95vw}#msg:empty,[hidden]{display:none!important}#road{height:72vh}#lobby{display:flex;align-items:center;justify-content:center;gap:6vw;height:72vh}#lobby img{background:white;width:min(42vw,51vh);display:block;margin:auto}#names{display:grid;grid-template-columns:repeat(2,1fr);gap:1vh;width:48vw;font-size:min(2.6vh,2vw)}#names div,#roster div{display:flex;align-items:center;gap:8px;background:#282044;padding:.55vh 1vw;border-radius:5px}#roster div{margin:6px}#roster button{margin-left:auto;padding:3px 12px;background:#483564;color:white;box-shadow:none}#clock{position:absolute;right:3vw;top:3vh;font:900 5vh monospace;color:#fff;background:#151032;padding:1vh 2vh}#banner{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);background:#171232ee;border:5px solid #ffca52;padding:3vh 6vw;box-shadow:0 1vh #ff5474;font-size:4vh;max-width:94vw;overflow-wrap:anywhere}#banner b{display:block;font:italic 1000 9vh Arial;color:#ffda4b}#bar{height:44px;background:#302854;margin:24px 0}#fill{height:100%;background:repeating-linear-gradient(90deg,transparent 0 12px,#100d29 12px 16px),linear-gradient(90deg,#35f9ca,#ffe44d,#ff467f);clip-path:inset(0 100% 0 0)}#car{height:115px}#demo{position:absolute;top:2vh;left:2vw;padding:9px;font-size:15px}#big{font-size:42px;color:#ffcf4c}#join button{width:100%}#host{max-width:700px}
+@media(max-width:600px){h1{font-size:10vw}#sky{height:21vh}header{top:2vh}#big{font-size:34px;overflow-wrap:anywhere}#demo{top:12vh}#clock{font-size:18px;top:12vh}}
+body.dense #sky{height:13vh}body.dense #road{height:87vh}body.dense h1{font-size:5vh}body.dense header{top:1.6vh}
+</style>
+<canvas id="sky" width="640" height="100"></canvas><header><h1>КРИК ДУШИ</h1></header>
+<section id="screen" hidden>
+<div id="lobby"><div><img id="qr"><h2>Сканируй и участвуй</h2>Введи имя и включи микрофон</div><div><h2 id="total"></h2><div id="names"></div></div></div>
+<canvas id="road" hidden></canvas><div id="clock" hidden></div><div id="banner" hidden></div><button id="demo" hidden>Демо • повторить</button></section>
+<main id="host" hidden><small>ПУЛЬТ ВЕДУЩЕГО</small><br><a href="./screen" target="_blank">Экран зала ↗</a> <a href="./demo" target="_blank">Демо ↗</a>
+<form id="login"><input type="password" placeholder="Ключ ведущего" required><button>Войти</button></form>
+<div id="panel" hidden><h2 id="status"></h2><button id="go">Дать старт</button> <button id="again">Реванш</button> <button id="reset">Новый состав</button><p id="tip"></p><div id="roster"></div></div></main>
+<main id="phone" hidden><form id="join"><small>ГОНКА НА ГОЛОСАХ</small><h2>Заводи мотор!</h2><p>Чем громче голос, тем быстрее машина. До финиша максимум 45 секунд.</p><input required maxlength="14" placeholder="Твоё имя" autocomplete="off"><button>Включить микрофон</button><p>Сначала 2 секунды тишины для замера шума. Голос остаётся на телефоне.</p></form>
+<div id="drive" hidden><small id="who"></small><canvas id="car"></canvas><div id="big"></div><div id="bar"><div id="fill"></div></div><p id="info"></p><button id="resume" hidden>Включить микрофон</button></div></main><div id="msg"></div>
+<script>
+const $=id=>document.getElementById(id), mode=location.protocol==='file:'?'demo':location.pathname.split('/').filter(Boolean).pop(), show=['demo','screen'].includes(mode), admin=mode==='host', demo=mode==='demo'
+$(show?'screen':admin?'host':'phone').hidden=false
+const colors=['#ff4161','#25e6ff','#ffd534','#8cf23e','#cc83ff','#ff823c','#f055cc','#32ffac','#698aff','#fff2dd','#ff764e','#66ceff','#dfed53','#54de85','#a385ff','#ffaf3b','#ff91bc','#16e2d4','#aabaff','#edd393']
+let s,stamp=0,positions={},token='',key='',power=0,me
+function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))}
+function landscape(){
+ let c=$('sky').getContext('2d'),g=c.createLinearGradient(0,0,0,100)
+ ;['#22184d','#793887','#ef5579','#ffa35c','#ffda7c'].forEach((v,i)=>g.addColorStop(i/4,v));rect(c,0,0,640,100,g)
+ for(let i=0;i<95;i++)rect(c,i*73%640,i*i%51,1,1,'#ffecb3')
+ for(let i=-35;i<=35;i++){let w=Math.sqrt(1225-i*i);if(i<0||i%5>1)rect(c,483-w,57+i,w*2,1,i<0?'#fff39b':'#ffc35a')}
+ for(let j=0;j<2;j++)for(let i=0;i<80;i++){
+ let x=i*9-6*j,h=6+Math.floor((1+Math.sin(i*31+j))*((i%5)+4))+(i%13===0?17:0)+Math.floor(Math.abs(x-320)/18)-j*8
+ rect(c,x,96-h,10,h+6,j?'#251d4a':'#60316a')
+ if(i%13===0)rect(c,x+3,86-h,1,10,'#392356')
+ for(let a=1;a<9;a+=3)for(let y=99-h;y<96;y+=4)if((a*y+i)%5<2)rect(c,x+a,y,1,2,j?'#f57975':'#ffaf70')
+ }
+ for(let x of [33,69,564,607]){
+ c.save();c.translate(x,x%2?54:64);let k='#171435'
+ for(let i=0;i<50;i++)rect(c,Math.sin(i/21)*5,i,3+i/18,1,k)
+ for(let j=-3;j<=3;j++)for(let i=0;i<23;i++){
+ let a=i*(j/3),b=i*i*.05-i*(1.9-Math.abs(j)*.34)
+ rect(c,a,b,3,2+(22-i)%4,k)}
+ c.restore()}
+ rect(c,0,96,640,4,'#100e28');for(let i=0;i<640;i+=12)rect(c,i,96,10,2,i%24?'#ff5366':'#fff0c1')
+}
+landscape()
+function vehicle(c,x,y,z,n,v,t){
+ c.save();c.translate(Math.round(x),Math.round(y));c.scale(z,z)
+ let k='#100e24',a=colors[n],r=(...b)=>rect(c,...b)
+ r(0,12,39,2,'#0c0a23')
+ if(v>.04){for(let i=0;i<4;i++)r(-2-(t/9+i*8)%30*v,7+i*2,6,1,a)
+ r(-4-Math.floor(t/65)%4,9,10,3,'#ff4924');r(-3,10,7,1,'#ffdf45')}
+ c.save();if(v&&t%170<70)c.translate(0,-1)
+ r(2,6,34,7,k);r(0,8,39,4,k);r(9,3,18,4,k);r(12,1,12,3,k);r(25,4,4,3,k)
+ r(12,1,12,1,a);r(10,4,7,2,'#5091bf');r(13,3,4,2,'#c7fdff');r(19,3,5,3,'#6ab6ea');r(22,4,4,2,'#ceffff')
+ r(2,7,34,4,a);r(4,7,30,1,'#fff9c6');r(2,9,3,2,'#f3294a');r(33,8,4,2,'#ffffaa');r(13,10,12,1,k);r(17,8,3,1,k)
+ if(n%3!==1){r(3,4,2,4,k);r(0,3,7,2,a)}
+ if(n%3===2){r(6,5,4,2,a);r(7,3,4,2,k)}
+ c.restore()
+ for(let q of [9,29]){r(q-3,8,7,7,k);r(q-2,9,5,5,'#9894bf');r(q-1,10,3,3,k);let i=v?Math.floor(t/65)%2:0;r(q-i*2,9+i*2,1+i*4,5-i*4,'white')}
+ c.restore()
+}
+function surface(id){
+ let el=$(id),w=el.clientWidth,h=el.clientHeight,d=Math.min(devicePixelRatio,2)
+ if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
+ let c=el.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return [c,w,h]
+}
+function track(t){
+ let [c,w,h]=surface('road');if(!w||!h)return;let cars=s.players,n=cars.length,H=h/Math.max(4,n),offset=(h-H*n)/2,z=Math.min(H*.037,w/300),f=w*.928
+ rect(c,0,0,w,h,'#151331')
+ for(let i=0;i<n;i++){
+ let y=i*H+offset,p=cars[i],a=colors[p.color]
+ rect(c,0,y,w,H,i%2?'#30294d':'#24203f')
+ for(let j=0;j<w;j+=w/26)rect(c,j,y,w/48,2,'#655784')
+ rect(c,0,y,6,H-2,a)
+ let unit=Math.max(5,Math.round(H/7))
+ for(let j=0;j<H;j+=unit)for(let k=0;k<3;k++)rect(c,f+k*unit,y+j,unit,Math.min(unit,H-j),(k+j/unit)%2?'#fff3df':'#0d0a21')
+ let x0=Math.max(20,w*.052-z*16),goal=x0+p.x*(f-z*39-x0)
+ let x=positions[p.id]=s.phase==='race'?(positions[p.id]??goal)*.84+goal*.16:goal
+ let font=Math.min(H*.405,w*.021)
+ c.font='900 '+font+'px Arial';c.fillStyle='#fff9ec';c.textAlign='center'
+ let size=Math.min(w*.16,c.measureText(p.name).width)
+ c.fillText(p.name,Math.max(size/2+12,x+19*z),y+H*.395,w*.16)
+ vehicle(c,x,y+H*.43,z,p.color,p.v,t)
+ }
+ if(s.phase==='done'&&s.winner)for(let i=0;i<95;i++)rect(c,(i*799+Math.sin(i+t/350)*22)%w,(i*103+t*(.07+i%4*.03))%h,6,9,colors[i%20])
+}
+let demoStart
+function runDemo(){
+ demoStart=performance.now()+3000
+ s={phase:'count',players:'Даня Эми Юля Саша Макс Настя Миша Лена Вика Костя'.split(' ').map((name,i)=>({name,id:i,color:i,x:0,v:0}))}
+ positions={};$('demo').hidden=false
+}
+$('demo').onclick=runDemo
+function simulate(t){
+ let d=t-demoStart
+ if(s.phase==='done')return
+ s.phase=d<0?'count':'race';s.ms=d<0?-d:45000-d
+ if(d>0){
+ for(let p of s.players){
+ let v=.66+.021*p.id+.14*Math.sin(d/1230+p.id*2)
+ p.v=v;p.x=Math.min(1,((.66+.021*p.id)*d+172.2*(Math.cos(p.id*2)-Math.cos(d/1230+p.id*2)))/32000)
+ if(p.x>=1){s.phase='done';s.winner=p.name;s.reason='Финиш';s.ms=d}
+ }
+ if(s.phase==='done')s.players.forEach(p=>p.v=0)
+ }
+}
+function frame(t){
+ requestAnimationFrame(frame)
+ if(demo)simulate(t)
+ if(!s)return
+ let wait=s.phase==='wait',done=s.phase==='done',count=s.phase==='count',ms=Math.max(0,s.ms-(demo||done?0:performance.now()-stamp)),sec=Math.ceil(ms/1000)
+ if(show){
+ document.body.classList.toggle('dense',!wait&&s.players.length>12)
+ $('lobby').hidden=!wait;$('road').hidden=$('clock').hidden=wait
+ $('banner').hidden=!(count||done)
+ if(wait)return
+ track(t)
+ $('clock').textContent=done?(s.ms/1000).toFixed(1)+' с':count?'СТАРТ':sec+' с'
+ let title=count?'<b>'+Math.max(1,sec)+'</b>':done?s.reason+'<b>'+(s.winner||'Нет победителя')+'</b>':''
+ if($('banner').innerHTML!==title)$('banner').innerHTML=title
+ }else if(!admin&&me){
+ let [c,w,h]=surface('car');let z=Math.min(w/55,6)
+ vehicle(c,w/2-19*z,12,z,me.color,done?0:power,t)
+ $('fill').style.clipPath='inset(0 '+(100-power*100)+'% 0 0)'
+ $('resume').hidden=done||hot()||opening
+ $('big').textContent=done?(s.winner===me.name?'Ты победил!':s.winner||'Нет победителя'):!hot()?'Микрофон':!cal?'Тишина…':wait?'Ты на старте':count?Math.max(1,sec):sec+' с'
+ $('info').textContent=done?(s.winner?'Победитель • ':'')+s.reason:!hot()?'Включи микрофон, чтобы ехать':!cal?'Измеряем шум зала':wait?'Проверь шкалу голосом и жди старта. Не сворачивай страницу.':count?'Приготовься!':'Дистанция • '+Math.floor(me.x*100)+'%  /  Можно делать паузы'
+ }
+}
+let ctx,stream,an,buf,cal=false,opening=false,lockScreen,serial=0
+function hot(){let tr=stream?.getAudioTracks()[0];return !!(tr&&tr.readyState==='live'&&!tr.muted&&ctx.state==='running'&&!document.hidden)}
+function stop(){
+ serial++;stream?.getTracks().forEach(x=>x.stop());stream=null;ctx?.close().catch(()=>{});ctx=null;cal=false;power=0;lockScreen?.release().catch(()=>{})
+}
+async function mic(){
+ if(opening)return
+ opening=true;stop();let seq=serial
+ try{
+ if(!navigator.mediaDevices?.getUserMedia)throw Error('Открой ссылку по HTTPS в Safari или Chrome')
+ ctx=new (window.AudioContext||window.webkitAudioContext)()
+ let res=ctx.resume()
+ let input=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false,noiseSuppression:false,echoCancellation:false}})
+ if(seq!==serial){input.getTracks().forEach(x=>x.stop());return}
+ stream=input;await res
+ an=ctx.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);ctx.createMediaStreamSource(stream).connect(an)
+ navigator.wakeLock?.request('screen').then(x=>lockScreen=x).catch(()=>{})
+ let noise=[],floor=-50
+ function sample(){
+ if(seq!==serial)return
+ if(hot()){
+ an.getFloatTimeDomainData(buf);let sum=0;for(let x of buf)sum+=x*x
+ let db=10*Math.log10(sum/buf.length+1e-10)
+ if(!cal){
+ noise.push(db)
+ if(noise.length>=40){noise.sort((a,b)=>a-b);floor=Math.min(-15,Math.max(-61,noise[28]+6));cal=true}
+ }else{
+ let amp=Math.max(0,Math.min(1,(db-floor)/Math.min(26,-3-floor)))
+ power=power*.45+amp*.55
+ }
+ }else power=0
+ setTimeout(sample,50)
+ }
+ sample()
+ }catch(e){stop();throw Error(e.name==='NotAllowedError'?'Разреши микрофон в настройках сайта и попробуй снова':e.message)}
+ finally{opening=false}
+}
+function warn(m){$('msg').textContent=m;clearTimeout(warn.timer);warn.timer=setTimeout(()=>$('msg').textContent='',4000)}
+let sig='',seq=0,applied=0,acting=false
+async function api(data){
+ let n=++seq,ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),3500)
+ try{
+ let r=await fetch('./api',{method:'POST',headers:{'Content-Type':'application/json',...(admin?{'X-Host-Key':key}:{})},body:JSON.stringify(data),signal:ctrl.signal})
+ let a=await r.json()
+ if(a.error)throw Error(a.error)
+ if(n<applied)return
+ applied=n;s=a;stamp=performance.now()
+ if(a.token){token=a.token;localStorage.krikToken=token}
+ update()
+ }finally{clearTimeout(timer)}
+}
+function update(){
+ let wait=s.phase==='wait',done=s.phase==='done',cars=s.players,num=cars.filter(p=>p.ready).length
+ if(admin){
+ sessionStorage.hostKey=key;$('login').hidden=true;$('panel').hidden=false
+ $('go').disabled=!wait||!num||num!==cars.length
+ $('again').hidden=wait;$('again').textContent=done?'Реванш':'Отменить старт'
+ $('status').textContent=wait?'Готовы '+num+' из '+cars.length:done?'Финиш • '+(s.winner||'без победителя'):(s.phase==='count'?'Старт через ':'Осталось ')+Math.ceil(s.ms/1000)+' с'
+ $('tip').textContent=wait?'До 20 машин. Убавь музыку и дождись зелёных отметок.':done?'Для реванша участникам нужно снова включить микрофон.':'Заезд остановится на финише или через 45 секунд.'
+ }else if(show){
+ $('total').textContent=cars.length?'На старте • '+num+' / '+cars.length:'Ждём участников'
+ }else{
+ me=cars.find(p=>p.id===s.me)
+ if(!me||done){if(stream)stop();if(!me){token='';localStorage.removeItem('krikToken')}}
+ $('join').hidden=!!me;$('drive').hidden=!me
+ if(me){$('who').textContent=me.name;$('who').style.color=colors[me.color]}
+ return
+ }
+ let html=(admin&&!wait?[...cars].sort((a,b)=>b.x-a.x):cars).map(p=>'<div><span style="color:'+colors[p.color]+'">▰</span>'+p.name+' '+(wait?(p.ready?'<span style="color:#38ffb1">✓</span>':'…'):Math.floor(p.x*100)+'%')+(admin&&wait?'<button data-id="'+p.id+'">×</button>':'')+'</div>').join('')
+ if(sig!==html){sig=html;$(admin?'roster':'names').innerHTML=html}
+}
+async function host(op,id){if(acting)return;acting=true;try{await api({cmd:'host',op,id})}catch(e){warn(e.message)}finally{acting=false}}
+$('login').onsubmit=e=>{e.preventDefault();key=$('login').elements[0].value.trim();host()}
+$('roster').onclick=e=>{if(e.target.dataset.id)host('kick',e.target.dataset.id)}
+$('go').onclick=()=>host('start')
+$('again').onclick=()=>{if(s.phase==='done'||confirm('Вернуть всех на старт?'))host('again')}
+$('reset').onclick=()=>{if(confirm('Убрать всех участников?'))host('reset')}
+$('resume').onclick=()=>mic().catch(e=>warn(e.message))
+$('join').onsubmit=async e=>{
+ e.preventDefault();let b=$('join').querySelector('button');b.disabled=true;b.textContent='Разреши доступ…'
+ try{await mic();await api({cmd:'join',name:$('join').elements[0].value,token})}catch(e){stop();warn(e.message)}
+ finally{b.disabled=false;b.textContent='Включить микрофон'}
+}
+async function poll(){
+ try{
+ if(show)await api({cmd:'view'})
+ else if(admin){if(!acting&&key&&!$('panel').hidden)await api({cmd:'host'})}
+ else if(token)await api({cmd:'mic',token,ready:hot()&&cal,power,round:s?.round})
+ }catch(e){warn('Восстанавливаем связь…')}
+ let fast=['race','count'].includes(s?.phase)
+ setTimeout(poll,fast?(admin?300:110):s?.phase==='done'?900:480)
+}
+if(demo)runDemo()
+else{
+ if(show)$('qr').src='./qr.svg'
+ else if(admin){key=sessionStorage.hostKey||'';if(key)host()}
+ else token=localStorage.krikToken||''
+ poll()
+}
+requestAnimationFrame(frame)
+</script></html>
