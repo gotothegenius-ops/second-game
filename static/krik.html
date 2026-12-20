@@ -91,7 +91,7 @@ body:has(#tools.practice) #road{height:calc(100dvh - var(--horizon) - 38px)}
 <hr style="border:1px solid #28283b;margin:24px 0"><div class="flex"><button id="again">Реванш</button><button id="reset">Новый состав</button></div><p>Перетащи окно зала на проектор и нажми «На весь экран» или клавишу F. Звук включается в этом окне.</p></article>
 <article><div class="flex spread"><small>Гонщики</small><span id="ready"></span></div><p id="empty">Открой экран зала, чтобы показать гостям QR-код.</p><div id="roster"></div></article></div></main>
 <main id="phone" hidden><div class="logo">SCREAM<i>DRIVE</i></div><form id="join"><small>Гонки на голосах</small><h2>Заводи мотор!</h2><p>Голос набирает скорость. Кнопка BOOST удваивает её на 3 секунды один раз за гонку.</p><input required maxlength="14" placeholder="Твоё имя" autocomplete="off"><button class="primary">Включить микрофон</button><p>Первые 2 секунды помолчи для замера шума. Голос остаётся на телефоне.</p></form>
-<div id="drive" hidden><small id="who"></small><canvas id="car"></canvas><div id="big"></div><div id="bar"><div id="fill"></div></div><small id="speed"></small><button class="primary" id="boost" disabled>BOOST ×2</button><p id="info"></p><button id="resume" hidden>Включить микрофон</button></div></main><div id="msg" role="status"></div>
+<article id="standby" hidden><small>Заезд уже начался</small><h2>Ждём следующего старта</h2><p>К моменту старта телефон не подтвердил готовность. Оставь страницу открытой. Когда ведущий откроет регистрацию, снова включи микрофон.</p></article><div id="drive" hidden><small id="who"></small><canvas id="car"></canvas><div id="big"></div><div id="bar"><div id="fill"></div></div><small id="speed"></small><button class="primary" id="boost" disabled>BOOST ×2</button><p id="info"></p><button id="resume" hidden>Включить микрофон</button></div></main><div id="msg" role="status"></div>
 <script>
 const $=id=>document.getElementById(id), mode=location.protocol==='file:'?'demo':location.pathname.split('/').filter(Boolean).pop(), show=['demo','screen'].includes(mode), admin=mode==='host', demo=mode==='demo'
 $(show?'screen':admin?'host':'phone').hidden=false
@@ -472,8 +472,8 @@ function frame(t){
  $('speed').textContent=done||!cal?'':'СКОРОСТЬ  '+Math.round(v*100)+'%'
  $('fill').style.clipPath='inset(0 '+(100-Math.min(1,v)*100)+'% 0 0)'
  $('resume').hidden=done||hot()||opening
- $('big').textContent=done?(s.winner===me.name?'Ты победил!':s.winner||'Нет победителя'):paused?'Пауза':!hot()?'Микрофон':!cal?'Тишина…':wait?'Ты на старте':count?Math.max(1,sec):sec+' с'
- $('info').textContent=done?(s.winner?'Победитель • ':'')+s.reason:paused?'Жди продолжения':!hot()?'Включи микрофон, чтобы ехать':!cal?'Измеряем шум зала':wait?'Проверь голос. Если сразу 100%, отодвинь телефон. Не сворачивай страницу.':count?'Приготовься!':'Дистанция • '+Math.floor(me.x*100)+'%  /  '+(me.used?'Можно делать паузы':'Один буст на 3 секунды')
+ $('big').textContent=done?(s.winner===me.name?'Ты победил!':s.winner||'Нет победителя'):paused?'Пауза':!hot()?'Микрофон':!cal?'Тишина…':wait?(me.ready?'Ты на старте':'Подключаемся…'):count?Math.max(1,sec):sec+' с'
+ $('info').textContent=done?(s.winner?'Победитель • ':'')+s.reason:paused?'Жди продолжения':!hot()?'Включи микрофон, чтобы ехать':!cal?'Измеряем шум зала':wait?'Не сворачивай страницу до старта. Проверь голос по шкале.':count?'Приготовься!':'Дистанция • '+Math.floor(me.x*100)+'%  /  '+(me.used?'Можно делать паузы':'Один буст на 3 секунды')
 }
 let sig='',seq=0,applied=0,acting=false,editing=false,logged=false
 function locked(){
@@ -491,7 +491,7 @@ async function api(data){
  if(data.op==='logout'){locked();return}
  if(a.round!==s?.round){positions={};wantBoost=false}
  s=a;stamp=performance.now()
- if(a.token){token=a.token;localStorage.krikToken=token}
+ if(a.token){token=a.token;try{localStorage.krikToken=token}catch{}}
  update()
  }finally{clearTimeout(timer)}
 }
@@ -500,13 +500,13 @@ function update(){
  let wait=s.phase==='wait',done=s.phase==='done',paused=s.phase==='pause',cars=s.players,num=cars.filter(p=>p.ready).length
  if(admin){
  logged=true;$('pass').value='';$('login').hidden=true;$('panel').hidden=$('logout').hidden=false
- $('go').disabled=(wait&&(!num||num!==cars.length))||s.phase==='count'
- $('go').textContent=wait?'Дать старт':done?'Реванш':paused?'Продолжить':s.phase==='count'?'Стартуем…':'Пауза'
+ $('go').disabled=(wait&&!num)||s.phase==='count'
+ $('go').textContent=wait?(num?'Старт • '+num+' из '+cars.length:'Ждём первого участника'):done?'Реванш':paused?'Продолжить':s.phase==='count'?'Стартуем…':'Пауза'
  $('again').hidden=wait||done;$('again').textContent='Отменить заезд'
  $('ready').textContent=wait?num+' / '+cars.length:cars.length+' / 50'
  $('empty').hidden=!!cars.length
  $('status').textContent=wait?'Готовы '+num+' из '+cars.length:done?'Финиш • '+(s.winner||'без победителя'):(paused?'Пауза • ':s.phase==='count'?'Старт через ':'Осталось ')+Math.ceil(s.ms/1000)+' с'
- $('tip').textContent=wait?'Если у всех сразу 100%, сдвинь ползунок влево. Если машинам трудно разогнаться, вправо.':done?'Для реванша участникам нужно снова включить микрофон.':'Чувствительность меняется сразу у всех.'
+ $('tip').textContent=wait?(num?'Можно стартовать сразу. Поедут все, кто готов.'+(cars.length>num?' Пропустят заезд: '+(cars.length-num)+'.':''):'Для старта достаточно одного готового микрофона.'):done?'Для реванша участникам нужно снова включить микрофон.':(s.skipped?'Пропустили старт: '+s.skipped+'. На реванше они смогут вернуться.':'Чувствительность меняется сразу у всех.')
  if(!editing&&document.activeElement!==$('duration')){$('duration').value=s.duration;$('gain').value=s.gain;gainText()}
  $('duration').disabled=!wait
  }else if(show){
@@ -515,8 +515,15 @@ function update(){
  $('rules').textContent='До 50 игроков  ///  '+s.duration/1000+' с'
  $('hint').hidden=!!cars.length
  }else{
+ $('standby').hidden=!s.standby
+ if(s.standby){
+  me=null;wantBoost=false
+  if(stream||opening)stop()
+  $('join').hidden=$('drive').hidden=true
+  return
+ }
  me=cars.find(p=>p.id===s.me)
- if(!me||done){if(stream||opening)stop();if(!me){token='';localStorage.removeItem('krikToken')}}
+ if(!me||done){if(stream||opening)stop();if(!me){token='';try{localStorage.removeItem('krikToken')}catch{}}}
  if(!me||me.used||s.phase!=='race')wantBoost=false
  $('join').hidden=!!me;$('drive').hidden=!me
  if(me){$('who').textContent=me.name+locationHint(s.total,s.lane);$('who').style.color=colors[me.color]}
@@ -556,13 +563,13 @@ async function poll(){
  else if(token)await api({cmd:'mic',token,ready:hot()&&cal,power,round:s?.round,boost:wantBoost})
  }catch(e){warn('Восстанавливаем связь…')}
  let fast=['race','count'].includes(s?.phase)
- setTimeout(poll,fast?(admin?350:show?100:155):s?.phase==='done'?1100:600+Math.random()*110)
+ setTimeout(poll,s?.standby?1200:fast?(admin?350:show?100:155):s?.phase==='done'?1100:600+Math.random()*110)
 }
 if(demo)preview()
 else{
  if(show)$('qr').src='./qr.svg'
  else if(admin)host()
- else token=localStorage.krikToken||''
+ else try{token=localStorage.krikToken||''}catch{}
  poll()
 }
 requestAnimationFrame(frame)

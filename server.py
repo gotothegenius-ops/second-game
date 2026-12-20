@@ -137,8 +137,11 @@ def remembered(handler):
         return False
 
 class Race:
+    READY_MS=5000
+    LOBBY_TIMEOUT_MS=30000
     def __init__(self):
         self.players={}
+        self.bench={}
         self.gain=0
         self.duration=45000
         self.reset()
@@ -182,8 +185,15 @@ class Race:
         self.advance(t)
         cmd=d.get('cmd')
         token=str(d.get('token',''))
+        # Only prune the lobby. Finish order and lanes stay fixed throughout a race.
+        if self.phase=='wait':
+            for stale in [k for k,q in self.players.items() if t-q['seen']>=self.LOBBY_TIMEOUT_MS]:
+                del self.players[stale]
         p=self.players.get(token)
-        def ready(q):return q['ready'] and t-q['seen']<2500
+        def ready(q):return q['ready'] and t-q['seen']<self.READY_MS
+        if token in self.bench and cmd in ('join','mic'):
+            return dict(standby=True,phase=self.phase,round=self.round,players=[],ms=0)
+
         if cmd=='join' and not p:
             name=' '.join(re.sub('[^а-яА-ЯёЁa-zA-Z0-9 _-]','',str(d.get('name',''))).split())[:14]
             require(self.phase=='wait','Регистрация закрыта')
@@ -223,16 +233,25 @@ class Race:
             if op=='kick' and self.phase=='wait':
                 self.players={k:q for k,q in self.players.items() if q['id']!=d.get('id')}
             if op=='start' and self.phase=='wait':
-                require(self.players and all(map(ready,self.players.values())),'Дождись готовности или убери неактивных')
+                # Called under race_lock. Snapshot once, even if a phone reconnects during the countdown.
+                starters={k:q for k,q in self.players.items() if ready(q)}
+                require(starters,'Пока никто не готов. Дождись первого включённого микрофона.')
+                self.bench={k:q for k,q in self.players.items() if k not in starters}
+                self.players=starters
                 self.phase='count'
                 self.start=t+3000
             if op in ('again','reset'):
-                if op=='reset':self.players.clear()
+                if op=='reset':
+                    self.players.clear()
+                else:
+                    self.players.update(self.bench)
+                self.bench.clear()
                 self.reset()
+                for q in self.players.values():q['seen']=t
         ms={'wait':0,'count':self.start-t,'race':self.start+self.duration-t,'pause':self.start+self.duration-getattr(self,'paused',0),'done':self.end-self.start}[self.phase]
         clock=self.paused if self.phase=='pause' else t
         cars=[dict(used=bool(q['boost']),turbo=max(0,q['boost']-clock) if self.phase in ('race','pause') else 0,id=q['id'],name=q['name'],color=q['color'],ready=ready(q),x=round(q['x'],6),v=round(q['v'],3) if self.phase=='race' and t-q['seen']<550 else 0) for q in (([p] if p else []) if cmd in ('mic','join') else self.players.values())]
-        return dict(total=len(self.players),lane=list(self.players).index(token) if p else None,gain=self.gain,duration=self.duration,players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
+        return dict(skipped=len(self.bench),total=len(self.players),lane=list(self.players).index(token) if p else None,gain=self.gain,duration=self.duration,players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
 race=Race()
 race_lock=threading.Lock()
 
