@@ -122,9 +122,25 @@ def quiz_post(h,p):
     except (ValueError,TypeError,KeyError,OverflowError) as e:return h.send({'error':str(e)},status=400)
 
 import re
+import hmac
+from http.cookies import SimpleCookie, CookieError
+
+def sign_session(value):
+    return hmac.digest(key.encode(),('scream-drive:'+value).encode(),'sha256').hex()
+
+def remembered(handler):
+    try:
+        jar=SimpleCookie(handler.headers.get('Cookie',''))
+        expiry,nonce,sig=jar['drive_host'].value.split('.')
+        return int(expiry)>time.time() and secrets.compare_digest(sig,sign_session(expiry+'.'+nonce))
+    except (CookieError,KeyError,ValueError,TypeError):
+        return False
+
 class Race:
     def __init__(self):
         self.players={}
+        self.gain=0
+        self.duration=45000
         self.reset()
     def reset(self):
         self.phase='wait'
@@ -132,27 +148,31 @@ class Race:
         self.winner=self.reason=''
         self.start=self.end=0
         for p in self.players.values():
-            p.update(x=0,v=0,seen=-10000,ready=False)
+            p.update(x=0,v=0,seen=-10000,ready=False,boost=0)
     def advance(self,t):
         if self.phase=='count' and t>=self.start:
             self.phase='race'
             self.last=self.start
         if self.phase!='race':return
-        until=min(t,self.start+45000)
+        until=min(t,self.start+self.duration)
+        distance=self.duration*.72
         cars=list(self.players.values())
         crossed=False
         for p in cars:
             if p['v']:
-                arrival=self.last+(1-p['x'])*32000/p['v']
+                remaining=(1-p['x'])*distance/p['v']
+                turbo=max(0,p['boost']-self.last)
+                arrival=self.last+remaining-min(turbo,remaining/2)
                 if arrival<=min(until,p['seen']+550):
                     crossed=True
                     until=arrival
         for p in cars:
             dt=max(0,min(until,p['seen']+550)-self.last)
-            p['x']=min(1,p['x']+dt*p['v']/32000)
+            extra=min(dt,max(0,p['boost']-self.last))
+            p['x']=min(1,p['x']+(dt+extra)*p['v']/distance)
             if crossed and p['x']>1-1e-10:p['x']=1
         self.last=until
-        if crossed or until>=self.start+45000:
+        if crossed or until>=self.start+self.duration:
             self.end=until
             self.phase='done'
             self.reason='Финиш' if crossed else 'Время вышло'
@@ -172,15 +192,34 @@ class Race:
             require(all(q['name'].lower()!=name.lower() for q in self.players.values()),'Имя занято. Добавь цифру')
             color=min(set(range(20))-{q['color'] for q in self.players.values()})
             token=secrets.token_urlsafe(24)
-            p=dict(id=secrets.token_hex(8),name=name,color=color,seen=t,x=0,v=0,ready=False)
+            p=dict(id=secrets.token_hex(8),name=name,color=color,seen=t,x=0,v=0,ready=False,boost=0)
             self.players[token]=p
         if cmd=='mic' and p and d.get('round')==self.round:
             v=float(d.get('power',0))
             require(math.isfinite(v),'Проверь микрофон')
             p.update(seen=t,ready=bool(d.get('ready')),v=min(1,max(0,v)) if d.get('ready') and self.phase=='race' else 0)
+            if d.get('boost') is True and p['ready'] and self.phase=='race' and not p['boost']:
+                p['boost']=t+3000
         if cmd=='host':
             require(auth,'Проверь ключ ведущего')
             op=d.get('op')
+            if op=='settings':
+                gain=int(d['gain'])
+                duration=int(d['duration'])
+                require(-12<=gain<=12 and duration in (40000,45000,60000),'Проверь параметры')
+                require(self.phase=='wait' or duration==self.duration,'Длительность меняется до старта')
+                self.duration=duration
+                self.gain=gain
+            if op=='pause' and self.phase=='race':
+                self.phase='pause'
+                self.paused=t
+                for q in self.players.values():q['v']=0
+            elif op=='resume' and self.phase=='pause':
+                self.start+=t-self.paused
+                self.last=t
+                for q in self.players.values():
+                    if q['boost']>self.paused:q['boost']+=t-self.paused
+                self.phase='race'
             if op=='kick' and self.phase=='wait':
                 self.players={k:q for k,q in self.players.items() if q['id']!=d.get('id')}
             if op=='start' and self.phase=='wait':
@@ -190,9 +229,10 @@ class Race:
             if op in ('again','reset'):
                 if op=='reset':self.players.clear()
                 self.reset()
-        ms={'wait':0,'count':self.start-t,'race':self.start+45000-t,'done':self.end-self.start}[self.phase]
-        cars=[dict(id=q['id'],name=q['name'],color=q['color'],ready=ready(q),x=round(q['x'],6),v=round(q['v'],3) if self.phase=='race' and t-q['seen']<550 else 0) for q in self.players.values() if cmd not in ('mic','join') or q is p]
-        return dict(players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
+        ms={'wait':0,'count':self.start-t,'race':self.start+self.duration-t,'pause':self.start+self.duration-getattr(self,'paused',0),'done':self.end-self.start}[self.phase]
+        clock=self.paused if self.phase=='pause' else t
+        cars=[dict(used=bool(q['boost']),turbo=max(0,q['boost']-clock) if self.phase in ('race','pause') else 0,id=q['id'],name=q['name'],color=q['color'],ready=ready(q),x=round(q['x'],6),v=round(q['v'],3) if self.phase=='race' and t-q['seen']<550 else 0) for q in self.players.values() if cmd not in ('mic','join') or q is p]
+        return dict(gain=self.gain,duration=self.duration,players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
 race=Race()
 race_lock=threading.Lock()
 
@@ -206,7 +246,9 @@ class Handler(BaseHTTPRequestHandler):
     def send(self,data,typ='application/json; charset=utf-8',status=200):
         if isinstance(data,dict):data=json.dumps(data,ensure_ascii=False).encode()
         if isinstance(data,str):data=data.encode()
-        self.send_response(status);self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(data)
+        self.send_response(status)
+        if hasattr(self,'drive_cookie'):self.send_header('Set-Cookie',self.drive_cookie)
+        self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(data)
     def do_GET(self):
         p=urllib.parse.urlsplit(self.path).path
         if p in ('/krik/host','/krik/screen','/krik/play','/krik/demo'):
@@ -240,7 +282,21 @@ class Handler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length',0));require(0<=n<=8192,'Некорректный запрос');d=json.loads(self.rfile.read(n));require(isinstance(d,dict),'Некорректный запрос')
             if p=='/krik/api':
                 require(self.headers.get_content_type()=='application/json','Неверный формат')
-                auth=secrets.compare_digest(self.headers.get('X-Host-Key',''),key)
+                auth=False
+                if d.get('cmd')=='host':
+                    require(self.headers.get('X-Drive')=='1','Обнови страницу ведущего')
+                    op=d.get('op')
+                    if op=='logout':
+                        self.drive_cookie='drive_host=; Path=/krik/api; Max-Age=0; Secure; HttpOnly; SameSite=Strict'
+                        return self.send({'ok':True})
+                    if op=='login':
+                        auth=secrets.compare_digest(self.headers.get('X-Host-Key','').encode(),key.encode())
+                        if auth:
+                            value=str(int(time.time())+2592000)+'.'+secrets.token_hex(16)
+                            age='; Max-Age=2592000' if d.get('remember') else ''
+                            self.drive_cookie='drive_host='+value+'.'+sign_session(value)+'; Path=/krik/api; Secure; HttpOnly; SameSite=Strict'+age
+                    else:auth=remembered(self)
+                    if not auth:return self.send({'error':'Введи ключ ведущего'},status=403)
                 with race_lock:
                     result=race.request(d,auth,now())
                 return self.send(result)
@@ -270,4 +326,3 @@ if __name__=='__main__':
     print('Server listening on',port,flush=True)
     ThreadingHTTPServer.request_queue_size=128
     ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()
-

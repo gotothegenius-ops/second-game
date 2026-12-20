@@ -1,53 +1,129 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>Крик души</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>SCREAM DRIVE</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#100d29;color:#fff3dc;font: bold 18px system-ui;text-align:center}canvas{display:block;width:100%;image-rendering:pixelated}#sky{height:28vh}h1{font:italic 1000 clamp(32px,7vh,100px)/1 Arial,sans-serif;letter-spacing:-.05em;margin:0;color:#ffefb0;text-shadow:0 .06em #e94355,.045em .11em #48164f;transform:scaleX(1.1)}header{position:absolute;top:3vh;width:100%;overflow:hidden;padding-bottom:2vh;pointer-events:none}h2{font-size:clamp(24px,4vh,60px);margin:1vh 0}main{max-width:510px;margin:auto;padding:16px}input,button,a{display:inline-block;font:inherit;border:none;background:#32295b;color:white;padding:15px 20px;margin:6px 0;border-radius:8px;text-decoration:none}input{width:100%;border:2px solid #625389}button,a{cursor:pointer}button{background:#ffcf4c;color:#231137;box-shadow:0 4px #e86643;font-weight:900}button:disabled{opacity:.5}button:hover{filter:brightness(1.15)}p{color:#c6c1ec;font-weight:500;line-height:1.45}small{color:#77fce9;letter-spacing:2px}#msg{position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);background:#ab1542;padding:10px;z-index:5;max-width:95vw}#msg:empty,[hidden]{display:none!important}#road{height:72vh}#lobby{display:flex;align-items:center;justify-content:center;gap:6vw;height:72vh}#lobby img{background:white;width:min(42vw,51vh);display:block;margin:auto}#names{display:grid;grid-template-columns:repeat(2,1fr);gap:1vh;width:48vw;font-size:min(2.6vh,2vw)}#names div,#roster div{display:flex;align-items:center;gap:8px;background:#282044;padding:.55vh 1vw;border-radius:5px}#roster div{margin:6px}#roster button{margin-left:auto;padding:3px 12px;background:#483564;color:white;box-shadow:none}#clock{position:absolute;right:3vw;top:3vh;font:900 5vh monospace;color:#fff;background:#151032;padding:1vh 2vh}#banner{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);background:#171232ee;border:5px solid #ffca52;padding:3vh 6vw;box-shadow:0 1vh #ff5474;font-size:4vh;max-width:94vw;overflow-wrap:anywhere}#banner b{display:block;font:italic 1000 9vh Arial;color:#ffda4b}#bar{height:44px;background:#302854;margin:24px 0}#fill{height:100%;background:repeating-linear-gradient(90deg,transparent 0 12px,#100d29 12px 16px),linear-gradient(90deg,#35f9ca,#ffe44d,#ff467f);clip-path:inset(0 100% 0 0)}#car{height:115px}#demo{position:absolute;top:2vh;left:2vw;padding:9px;font-size:15px}#big{font-size:42px;color:#ffcf4c}#join button{width:100%}#host{max-width:700px}
-@media(max-width:600px){h1{font-size:10vw}#sky{height:21vh}header{top:2vh}#big{font-size:34px;overflow-wrap:anywhere}#demo{top:12vh}#clock{font-size:18px;top:12vh}}
-body.dense #sky{height:13vh}body.dense #road{height:87vh}body.dense h1{font-size:5vh}body.dense header{top:1.6vh}
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color-scheme:dark;--acid:#d0ff2e;--cyan:#51ecff;--line:#34344b;--dim:#b3b4cf}
+body{margin:0;color:#fff;background:radial-gradient(ellipse at 30% 0,#21174b,transparent 65%),#080916;font:600 17px system-ui,sans-serif;min-height:100svh}
+button,input,select,a{font:inherit;color:inherit}button,select,a{border:1px solid #474761;background:#19192b;padding:13px 18px;cursor:pointer;border-radius:9px;text-decoration:none;display:inline-block}button:hover,a:hover{border-color:var(--acid)}button:active{transform:translateY(2px)}button:disabled{opacity:.42;cursor:default}
+.primary{background:var(--acid);color:#0a0c13;border:0;font-weight:900}input:not([type=checkbox],[type=range]){padding:16px;border:1px solid #646184;background:#0d0e1e;border-radius:9px;width:100%;margin-bottom:14px}input{accent-color:var(--acid)}
+small,.mono{font:700 .8em ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--cyan)}p{color:var(--dim);line-height:1.45;font-weight:500}h2{font-size:1.8em;letter-spacing:-.04em;margin:12px 0}
+.logo{display:inline-block;transform:skewX(-13deg) scaleX(1.05);font:1000 30px/.92 Arial,sans-serif;letter-spacing:-.025em;-webkit-text-stroke:.018em;text-shadow:0 .06em #5735a9;white-space:nowrap}i{color:var(--acid);font-style:normal}.logo i{margin-left:.15em}
+#screen{height:100dvh;overflow:hidden;background:#080913;position:relative}
+#lobby{height:100%;background:radial-gradient(ellipse at 32% 40%,#38147b,transparent 60%),#09091a}
+#city{position:absolute;inset:0;width:100%;height:78%;image-rendering:pixelated}
+#intro{position:absolute;left:6.5vw;top:7vh;transform:rotate(-4deg);pointer-events:none}
+#intro .logo{font-size:min(10.3vw,16vh);line-height:.87;display:block;text-shadow:0 .06em #5221b3,.04em .1em #160b39;filter:drop-shadow(0 0 25px #803aff66)}
+#intro i{display:block;font-size:1.24em;margin-left:.35em;color:var(--acid);text-shadow:0 .05em #698831,.03em .08em #110e23}
+#intro .mono{margin:0 0 2.7vh 1vw;font-size:min(1.2vw,2.1vh);letter-spacing:.3em}
+#invite{position:absolute;right:5vw;top:5vh;text-align:center;width:min(34vw,58vh);background:#0b0b1df2;padding:2.6vh 1vw;border:1px solid #8362d4;border-radius:2vh;box-shadow:0 0 7vh #281353}
+#qr{width:min(27vw,46vh);display:block;margin:0 auto 2vh;background:white;border-radius:1vh}
+#invite strong{font:900 min(2.4vw,4vh) Arial;letter-spacing:-.04em}#invite p{margin:1vh 0 0;font-size:min(1.5vw,2.4vh)}
+#grid{position:absolute;bottom:0;height:22%;width:100%;padding:1.6vh 4vw;background:#0b0c19;border-top:2px solid #8e6ffc}
+.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.spread{justify-content:space-between}
+#grid .flex{font-size:min(1.75vw,3vh)}#names{display:grid;grid-template-columns:repeat(5,1fr);gap:.5vh 1vw;margin-top:1vh;font-size:min(1.55vw,2.52vh)}#names div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hint{font-size:min(2vw,3.8vh);text-align:center;margin:3.3vh auto;color:#e3ddff}
+#hud{height:12vh;padding:0 4vw;background:linear-gradient(115deg,#251355,#111127 60%);border-bottom:3px solid #835dff}
+#hud .logo{font-size:min(3.2vw,5.5vh)}#clock{font:bold 6vh monospace;color:var(--acid)}#leader{font-size:min(2.1vw,4vh)}
+#road{display:block;width:100%;height:88vh}
+#tools{position:absolute;z-index:4;right:1vw;bottom:1vh;opacity:0;transition:opacity .2s}#tools:hover,#tools:has(:focus-visible),#tools.active{opacity:1}#tools button{font-size:14px;padding:9px 13px;background:#14112aee}
+#banner{position:absolute;inset:12% 0 0;display:grid;align-content:center;justify-items:center;text-align:center;background:#060615c9;backdrop-filter:blur(4px);font-size:3.4vh;gap:2vh}
+#banner b{font:1000 italic 12vh/.95 Arial;letter-spacing:-.06em;color:var(--acid);text-shadow:0 .06em #5330b4;max-width:95vw;overflow-wrap:anywhere}
+#banner .count{font-size:31vh}
+#podium{display:flex;align-items:flex-end;justify-content:center;gap:1vw}
+.place{width:26vw;padding:3vh 1vw 1vh;background:linear-gradient(#412c7c,#161332);border-top:5px solid var(--tone);font-size:min(2.5vw,4.2vh);overflow-wrap:anywhere;animation:rise .45s ease-out}
+.place em{display:block;color:var(--tone);font:1000 italic 10vh Arial}.place:first-child{order:2;padding-bottom:10vh}.place:nth-child(2){order:1;padding-bottom:5vh}.place:nth-child(3){order:3}
+@keyframes rise{from{transform:translateY(8vh);opacity:0}}
+#confetti{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+main{width:min(94%,1050px);margin:auto;padding:30px 0}article,form{padding:24px;border:1px solid var(--line);border-radius:16px;background:#101122e6;margin:18px auto}form{max-width:455px}
+#login label{display:block;margin-bottom:22px;color:var(--dim);font-size:15px}
+#panel{display:grid;grid-template-columns:1fr 1.15fr;gap:16px}article{width:100%;align-self:start}#roster div{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0}#roster button{margin-left:auto;padding:3px 11px}#roster span{margin-left:auto}
+#go,#boost,#login button,#join button{width:100%;font-size:1.25em;padding:18px}
+#host input[type=range]{width:100%;margin:16px 0 22px}#tip{font-size:15px}#status{font-size:1.6em}
+#phone{width:min(92%,460px);text-align:center;padding:5svh 0}#phone .logo{font-size:min(8.7vw,40px)}#join{text-align:left;margin-top:5svh}#join p{font-size:16px}#drive{margin-top:4svh}
+#car{display:block;width:100%;height:16svh}#big{font:1000 italic clamp(28px,6svh,56px) Arial;color:var(--acid);overflow-wrap:anywhere}
+#bar{height:4svh;background:#2c2d48;margin:2vh 0 1vh}#fill{height:100%;background:repeating-linear-gradient(90deg,transparent 0 12px,#100d29 12px 16px),linear-gradient(90deg,#35f9ca,#d0ff2e,#ff467f);clip-path:inset(0 100% 0 0)}
+#boost{margin-top:2vh;font:1000 italic 30px Arial;touch-action:manipulation;min-height:12svh;box-shadow:0 5px #647622}#boost.burning{opacity:1;background:var(--cyan);box-shadow:0 0 30px #10bdff80}
+#msg{position:fixed;bottom:3vh;left:50%;transform:translateX(-50%);background:#a91348;color:white;padding:13px;z-index:5;width:max-content;max-width:92vw}#msg:empty{display:none}
+@media(max-width:800px){#panel{display:block}main{padding:18px 0}article,form{padding:18px}#host .logo{margin:8px}#tools button{padding:7px;font-size:12px}}
+@media(orientation:portrait){#intro{top:3vh;left:18vw}#intro .logo{font-size:13vw}#intro .mono{font-size:2vw}#invite{width:74vw;right:13vw;top:25vh}#qr{width:min(58vw,33vh)}#invite strong{font-size:5vw}#invite p,#grid .flex,#hint{font-size:3.2vw}#names{grid-template-columns:repeat(4,1fr);font-size:2.5vw}#leader{display:none}#clock{font-size:5vw}#hud .logo{font-size:5vw}#banner b{font-size:10vw}}
+
+#launch{background:repeating-conic-gradient(#292749 0 25%,#131224 0 50%) 0 0/7vh 7vh;display:grid;align-content:center;justify-items:center;gap:3vh;height:44vh;margin-bottom:2vh}
+#launch button{font:1000 italic min(3vw,5vh) Arial;box-shadow:0 .7vh #778731}
+#launch strong{background:#0b0b1d;padding:10px;color:var(--acid)}
+#demoBoost{background:var(--acid);color:#080913;font-weight:900;opacity:1}#tools.practice{opacity:1;bottom:0;top:auto}
+body:has(#tools.practice) #road{height:calc(88vh - 38px)}#tools.practice button{padding:5px 10px;font-size:13px}
+#tools.practice #demoBoost:disabled{background:#b4aaca}
+@media(orientation:portrait){#launch{height:31vh}#launch button{font-size:5vw}}
 </style>
-<canvas id="sky" width="640" height="100"></canvas><header><h1>КРИК ДУШИ</h1></header>
 <section id="screen" hidden>
-<div id="lobby"><div><img id="qr"><h2>Сканируй и участвуй</h2>Введи имя и включи микрофон</div><div><h2 id="total"></h2><div id="names"></div></div></div>
-<canvas id="road" hidden></canvas><div id="clock" hidden></div><div id="banner" hidden></div><button id="demo" hidden>Демо • повторить</button></section>
-<main id="host" hidden><small>ПУЛЬТ ВЕДУЩЕГО</small><br><a href="./screen" target="_blank">Экран зала ↗</a> <a href="./demo" target="_blank">Демо ↗</a>
-<form id="login"><input type="password" placeholder="Ключ ведущего" required><button>Войти</button></form>
-<div id="panel" hidden><h2 id="status"></h2><button id="go">Дать старт</button> <button id="again">Реванш</button> <button id="reset">Новый состав</button><p id="tip"></p><div id="roster"></div></div></main>
-<main id="phone" hidden><form id="join"><small>ГОНКА НА ГОЛОСАХ</small><h2>Заводи мотор!</h2><p>Чем громче голос, тем быстрее машина. До финиша максимум 45 секунд.</p><input required maxlength="14" placeholder="Твоё имя" autocomplete="off"><button>Включить микрофон</button><p>Сначала 2 секунды тишины для замера шума. Голос остаётся на телефоне.</p></form>
-<div id="drive" hidden><small id="who"></small><canvas id="car"></canvas><div id="big"></div><div id="bar"><div id="fill"></div></div><small id="speed"></small><p id="info"></p><button id="resume" hidden>Включить микрофон</button></div></main><div id="msg"></div>
+<div id="lobby"><canvas id="city" width="800" height="350"></canvas>
+<div id="intro"><div class="mono">/// ГОНКИ НА ГОЛОСАХ</div><div class="logo">SCREAM<i>DRIVE</i></div></div>
+<div id="invite"><div id="launch" hidden><strong>ДЕМО</strong><button class="primary" id="startDemo">СТАРТ</button></div><img id="qr" alt="QR для входа в гонку"><strong>Сканируй и играй</strong><p>Введи имя и включи микрофон</p></div>
+<div id="grid"><div class="flex spread"><strong id="total"></strong><small id="rules"></small></div><div id="names"></div><div id="hint">Чем громче голос, тем быстрее машина. <i>BOOST ×2</i> на 3 секунды!</div></div></div>
+<div id="hud" class="flex spread" hidden><div class="logo">SCREAM<i>DRIVE</i></div><span id="leader"></span><span id="clock"></span></div>
+<canvas id="road" hidden></canvas><div id="banner" hidden></div><canvas id="confetti" hidden></canvas>
+<div id="tools" class="active"><button id="demoBoost" hidden>BOOST ×2</button> <button id="demo" hidden>Повторить демо</button> <button id="sound">Включить звук</button> <button id="full">На весь экран</button></div></section>
+<main id="host" hidden><div class="flex spread"><div class="logo">SCREAM<i>DRIVE</i></div><div class="flex"><a href="./demo" target="_blank" rel="noopener">Демо</a><button id="open">Экран зала</button><button id="logout" hidden>Выйти</button></div></div>
+<form id="login"><small>Пульт ведущего</small><h2>Вход в игру</h2><input id="pass" type="password" placeholder="Ключ ведущего" required><label><input id="remember" type="checkbox" checked> Запомнить на 30 дней на этом устройстве</label><button class="primary">Войти</button></form>
+<div id="panel" hidden><article><small>Управление заездом</small><h2 id="status"></h2><button class="primary" id="go">Дать старт</button><p id="tip"></p>
+<div class="flex spread"><label for="gain">Чувствительность</label><i id="gainval">0 дБ</i></div><input id="gain" type="range" min="-12" max="12" value="0" step="1">
+<div class="flex spread"><label for="duration">Лимит заезда</label><select id="duration"><option value="40000">40 секунд</option><option value="45000" selected>45 секунд</option><option value="60000">60 секунд</option></select></div>
+<hr style="border:1px solid #28283b;margin:24px 0"><div class="flex"><button id="again">Реванш</button><button id="reset">Новый состав</button></div><p>Перетащи окно зала на проектор и нажми «На весь экран» или клавишу F. Звук включается в этом окне.</p></article>
+<article><div class="flex spread"><small>Гонщики</small><span id="ready"></span></div><p id="empty">Открой экран зала, чтобы показать гостям QR-код.</p><div id="roster"></div></article></div></main>
+<main id="phone" hidden><div class="logo">SCREAM<i>DRIVE</i></div><form id="join"><small>Гонки на голосах</small><h2>Заводи мотор!</h2><p>Голос набирает скорость. Кнопка BOOST удваивает её на 3 секунды один раз за гонку.</p><input required maxlength="14" placeholder="Твоё имя" autocomplete="off"><button class="primary">Включить микрофон</button><p>Первые 2 секунды помолчи для замера шума. Голос остаётся на телефоне.</p></form>
+<div id="drive" hidden><small id="who"></small><canvas id="car"></canvas><div id="big"></div><div id="bar"><div id="fill"></div></div><small id="speed"></small><button class="primary" id="boost" disabled>BOOST ×2</button><p id="info"></p><button id="resume" hidden>Включить микрофон</button></div></main><div id="msg" role="status"></div>
 <script>
 const $=id=>document.getElementById(id), mode=location.protocol==='file:'?'demo':location.pathname.split('/').filter(Boolean).pop(), show=['demo','screen'].includes(mode), admin=mode==='host', demo=mode==='demo'
 $(show?'screen':admin?'host':'phone').hidden=false
 const colors=['#ff4161','#25e6ff','#ffd534','#8cf23e','#cc83ff','#ff823c','#f055cc','#32ffac','#698aff','#fff2dd','#ff764e','#66ceff','#dfed53','#54de85','#a385ff','#ffaf3b','#ff91bc','#16e2d4','#aabaff','#edd393']
 let s,stamp=0,positions={},token='',key='',power=0,me
 function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))}
-function landscape(){
- let c=$('sky').getContext('2d'),g=c.createLinearGradient(0,0,0,100)
- ;['#22184d','#793887','#ef5579','#ffa35c','#ffda7c'].forEach((v,i)=>g.addColorStop(i/4,v));rect(c,0,0,640,100,g)
- for(let i=0;i<95;i++)rect(c,i*73%640,i*i%51,1,1,'#ffecb3')
- for(let i=-35;i<=35;i++){let w=Math.sqrt(1225-i*i);if(i<0||i%5>1)rect(c,483-w,57+i,w*2,1,i<0?'#fff39b':'#ffc35a')}
- for(let j=0;j<2;j++)for(let i=0;i<80;i++){
- let x=i*9-6*j,h=6+Math.floor((1+Math.sin(i*31+j))*((i%5)+4))+(i%13===0?17:0)+Math.floor(Math.abs(x-320)/18)-j*8
- rect(c,x,96-h,10,h+6,j?'#251d4a':'#60316a')
- if(i%13===0)rect(c,x+3,86-h,1,10,'#392356')
- for(let a=1;a<9;a+=3)for(let y=99-h;y<96;y+=4)if((a*y+i)%5<2)rect(c,x+a,y,1,2,j?'#f57975':'#ffaf70')
+let backdrop
+function city(t){
+ const c=$('city').getContext('2d')
+ if(!backdrop){
+ backdrop=document.createElement('canvas');backdrop.width=800;backdrop.height=350
+ let b=backdrop.getContext('2d'),g=b.createLinearGradient(0,0,0,290),r=(...args)=>rect(b,...args)
+ ;['#070818','#170f44','#5123a0','#ec418e','#181434'].forEach((a,i)=>g.addColorStop(i/4,a));r(0,0,800,350,g)
+ let seed=547,rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<320;i++)r(rand()*800,rand()*155,1,1,'#eeeaff88')
+ for(let j=-64;j<=64;j++){let w=Math.sqrt(4096-j*j);if(j<0||j%7<5)r(410-w,119+j,2*w,1,'hsl('+(337-j*.48)+' 100% '+(68-j*.27)+'%)')}
+ for(let k=0;k<3;k++){
+ for(let x=0;x<800;){
+ let w=10+Math.floor(rand()*26),h=10+Math.floor(rand()*68)+(2-k)*21,y=264-h
+ let ink=['#602392','#321869','#110f30'][k]
+ r(x,y,w,h,ink);r(x+3,y-4,w*.48,5,ink);r(x,y,1,h,'#fa56d966')
+ if(rand()>.55){r(x+4,y-22,1,22,ink);r(x+4,y-22,2,2,'#ff4979')}
+ for(let a=3;a<w-2;a+=4)for(let l=y+3;l<264;l+=6)if(rand()>.64)r(x+a,l,2,2,rand()>.5?'#22dfffa0':'#ff9bb588')
+ if(k===2&&x>330&&rand()>.55)r(x+w-4,y,2,h*.6,'#12f9f0')
+ x+=w+1}
  }
- for(let x of [33,69,564,607]){
- c.save();c.translate(x,x%2?54:64);let k='#171435'
- for(let i=0;i<50;i++)rect(c,Math.sin(i/21)*5,i,3+i/18,1,k)
- for(let j=-3;j<=3;j++)for(let i=0;i<23;i++){
- let a=i*(j/3),b=i*i*.05-i*(1.9-Math.abs(j)*.34)
- rect(c,a,b,3,2+(22-i)%4,k)}
- c.restore()}
- rect(c,0,96,640,4,'#100e28');for(let i=0;i<640;i+=12)rect(c,i,96,10,2,i%24?'#ff5366':'#fff0c1')
+ for(let x of [25,480,725]){
+ r(x,130,19,128,'#0c0b27');r(x+6,115,8,15,'#0c0b27');r(x+9,82,2,34,'#0c0b27');r(x+9,81,2,3,'#ff356c')
+ for(let j=0;j<20;j++)r(x+3,132+j*5,13,2,j%4?'#26478b':'#44dbff')
+ }
+ r(0,260,800,90,'#0a0a1c');r(0,261,800,2,'#ed3ae6');r(0,267,800,2,'#38ebff')
+ for(let y=274;y<350;y+=3)r(0,y,800,1,'#202044')
+ for(let i=0;i<120;i++)r(rand()*800,276+rand()*74,rand()*40,1,'#7e59cb44')
+ }
+ c.drawImage(backdrop,0,0)
+ for(let x=0;x<920;x+=90){rect(c,x-t/6%90,333,52,3,'#9b95d1');rect(c,x-t/12%90,252,31,2,'#fdfdff')}
+ let x=178+15*Math.sin(t/980)
+ for(let i=0;i<12;i++)rect(c,x-100-(i*17+t/4)%115,285+i*4,120,1,i%2?'#03ceff':'#8c38ff')
+ rect(c,x+156,290,78,2,'#d7ffff');rect(c,x+155,294,100,1,'#44e8ff')
+ vehicle(c,x,237,5.6,3,1.5,t,true)
 }
-landscape()
-function vehicle(c,x,y,z,n,v,t){
+function vehicle(c,x,y,z,n,v,t,boost=false){
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(z,z)
  let k='#100e24',a=colors[n],r=(...b)=>rect(c,...b)
  r(0,12,39,2,'#0c0a23')
+ if(boost&&v>0){
+  c.shadowColor='#12dcff';c.shadowBlur=15
+  for(let i=0;i<5;i++)r(-15-(i*7+t/8)%23,7+i*2,28,1,i%2?'#ffffff':'#11caff')
+ }
  if(v>.04){for(let i=0;i<4;i++)r(-2-(t/9+i*8)%30*v,7+i*2,6,1,a)
  let flame=Math.round(2+v*13)+Math.floor(t/65)%3
- r(-flame,9,flame+2,3,v>.78?'#20bdff':'#ff4924');r(-flame*.65,10,flame*.65+2,1,v>.78?'#fff':'#ffdf45')}
- c.save();if(v&&t%170<70)c.translate(0,-1)
+ r(-flame,9,flame+2,3,boost?'#20bdff':'#ff4924');r(-flame*.65,10,flame*.65+2,1,boost?'#fff':'#ffdf45')}
+ c.shadowBlur=0;c.save();if(v&&t%170<70)c.translate(0,-1)
  r(2,6,34,7,k);r(0,8,39,4,k);r(9,3,18,4,k);r(12,1,12,3,k);r(25,4,4,3,k)
  r(12,1,12,1,a);r(10,4,7,2,'#5091bf');r(13,3,4,2,'#c7fdff');r(19,3,5,3,'#6ab6ea');r(22,4,4,2,'#ceffff')
  r(2,7,34,4,a);r(4,7,30,1,'#fff9c6');r(2,9,3,2,'#f3294a');r(33,8,4,2,'#ffffaa');r(13,10,12,1,k);r(17,8,3,1,k)
@@ -64,13 +140,13 @@ function surface(id){
 }
 function track(t){
  let [c,w,h]=surface('road');if(!w||!h)return;let cars=s.players,n=cars.length,H=h/Math.max(4,n),offset=(h-H*n)/2,z=Math.min(H*.037,w/300),f=w*.928
- rect(c,0,0,w,h,'#151331')
+ rect(c,0,0,w,h,'#080916')
  for(let i=0;i<n;i++){
  let y=i*H+offset,p=cars[i],a=colors[p.color]
- rect(c,0,y,w,H,i%2?'#30294d':'#24203f')
- for(let j=0;j<w;j+=w/26)rect(c,j,y,w/48,2,'#655784')
+ rect(c,0,y,w,H,i%2?p.turbo?'#102f47':'#191a32':p.turbo?'#103852':'#101226')
+ for(let j=0;j<w;j+=w/26)rect(c,j,y,w/48,2,'#424560')
  rect(c,0,y,6,H-2,a)
- let unit=Math.max(5,Math.round(H/7))
+ let unit=Math.max(1,Math.min(Math.max(5,Math.round(H/7)),Math.floor(w*.021)))
  for(let j=0;j<H;j+=unit)for(let k=0;k<3;k++)rect(c,f+k*unit,y+j,unit,Math.min(unit,H-j),(k+j/unit)%2?'#fff3df':'#0d0a21')
  let x0=Math.max(20,w*.052-z*16),goal=x0+p.x*(f-z*39-x0)
  let x=positions[p.id]=s.phase==='race'?(positions[p.id]??goal)*.84+goal*.16:goal
@@ -78,53 +154,10 @@ function track(t){
  c.font='900 '+font+'px Arial';c.fillStyle='#fff9ec';c.textAlign='center'
  let size=Math.min(w*.16,c.measureText(p.name).width)
  c.fillText(p.name,Math.max(size/2+12,x+19*z),y+H*.395,w*.16)
- vehicle(c,x,y+H*.43,z,p.color,p.v,t)
+ vehicle(c,x,y+H*.43,z,p.color,p.v*(p.turbo?2:1),t,p.turbo>0)
  }
- if(s.phase==='done'&&s.winner)for(let i=0;i<95;i++)rect(c,(i*799+Math.sin(i+t/350)*22)%w,(i*103+t*(.07+i%4*.03))%h,6,9,colors[i%20])
-}
-let demoStart
-function runDemo(){
- demoStart=performance.now()+3000
- s={phase:'count',players:'Даня Эми Юля Саша Макс Настя Миша Лена Вика Костя'.split(' ').map((name,i)=>({name,id:i,color:i,x:0,v:0}))}
- positions={};$('demo').hidden=false
-}
-$('demo').onclick=runDemo
-function simulate(t){
- let d=t-demoStart
- if(s.phase==='done')return
- s.phase=d<0?'count':'race';s.ms=d<0?-d:45000-d
- if(d>0){
- for(let p of s.players){
- let v=.66+.021*p.id+.14*Math.sin(d/1230+p.id*2)
- p.v=v;p.x=Math.min(1,((.66+.021*p.id)*d+172.2*(Math.cos(p.id*2)-Math.cos(d/1230+p.id*2)))/32000)
- if(p.x>=1){s.phase='done';s.winner=p.name;s.reason='Финиш';s.ms=d}
  }
- if(s.phase==='done')s.players.forEach(p=>p.v=0)
- }
-}
-function frame(t){
- requestAnimationFrame(frame)
- if(demo)simulate(t)
- if(!s)return
- let wait=s.phase==='wait',done=s.phase==='done',count=s.phase==='count',ms=Math.max(0,s.ms-(demo||done?0:performance.now()-stamp)),sec=Math.ceil(ms/1000)
- if(show){
- document.body.classList.toggle('dense',!wait&&s.players.length>12)
- $('lobby').hidden=!wait;$('road').hidden=$('clock').hidden=wait
- $('banner').hidden=!(count||done)
- if(wait)return
- track(t)
- $('clock').textContent=done?(s.ms/1000).toFixed(1)+' с':count?'СТАРТ':sec+' с'
- let title=count?'<b>'+Math.max(1,sec)+'</b>':done?s.reason+'<b>'+(s.winner||'Нет победителя')+'</b>':''
- if($('banner').innerHTML!==title)$('banner').innerHTML=title
- }else if(!admin&&me){
- let [c,w,h]=surface('car');let z=Math.min(w/55,6)
- vehicle(c,w/2-19*z,12,z,me.color,done?0:power,t)
- $('speed').textContent=done||!cal?'':'СКОРОСТЬ  '+Math.round(power*100)+'%'
- $('fill').style.clipPath='inset(0 '+(100-power*100)+'% 0 0)'
- $('resume').hidden=done||hot()||opening
- $('big').textContent=done?(s.winner===me.name?'Ты победил!':s.winner||'Нет победителя'):!hot()?'Микрофон':!cal?'Тишина…':wait?'Ты на старте':count?Math.max(1,sec):sec+' с'
- $('info').textContent=done?(s.winner?'Победитель • ':'')+s.reason:!hot()?'Включи микрофон, чтобы ехать':!cal?'Измеряем шум зала':wait?'Проверь голос. Если шкала сразу на максимуме, отодвинь телефон. Жди старта.':count?'Приготовься!':'Дистанция • '+Math.floor(me.x*100)+'%  /  Можно делать паузы'
- }
+function celebrate(t){let [c,w,h]=surface('confetti');for(let i=0;i<95;i++)rect(c,(i*799+Math.sin(i+t/350)*22)%w,(i*103+t*(.07+i%4*.03))%h,6,9,colors[i%20])
 }
 let ctx,stream,an,buf,cal=false,opening=false,lockScreen,serial=0
 function hot(){let tr=stream?.getAudioTracks()[0];return !!(tr&&tr.readyState==='live'&&!tr.muted&&ctx.state==='running'&&!document.hidden)}
@@ -167,7 +200,8 @@ async function mic(){
  noise.push(db)
  if(noise.length>=40){noise.sort((a,b)=>a-b);floor=Math.min(-15,Math.max(-61,noise[28]+6));cal=true}
  }else{
- const amp=speedFromDb(db,floor)
+ const adjusted=db+(s?.gain||0)
+ const amp=db<=floor?0:speedFromDb(adjusted,Math.max(-61,floor+Math.min(0,s?.gain||0)))
  // Fast attack. Smooth short gaps between syllables.
  power+=(amp-power)*(amp>power ? .72 : .38)
  if(power<.005)power=0
@@ -180,44 +214,204 @@ async function mic(){
  finally{opening=false}
 }
 function warn(m){$('msg').textContent=m;clearTimeout(warn.timer);warn.timer=setTimeout(()=>$('msg').textContent='',4000)}
-let sig='',seq=0,applied=0,acting=false
-async function api(data){
- let n=++seq,ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),3500)
+let fx,enabled=false,lastCue='',activeBoost=new Set(),began,hideTimer
+function tone(from,to,len,delay=0,wave='sine'){
+ if(!fx||!enabled)return
+ let o=fx.createOscillator(),a=fx.createGain(),t=fx.currentTime+delay
+ o.type=wave;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len)
+ a.gain.setValueAtTime(.001,t);a.gain.exponentialRampToValueAtTime(.09,t+.018);a.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(a).connect(fx.destination);o.start(t);o.stop(t+len)
+}
+$('sound').onclick=async()=>{
+ fx??=new (window.AudioContext||window.webkitAudioContext)()
+ await fx.resume();enabled=!enabled;$('sound').textContent=enabled?'Выключить звук':'Включить звук';tone(90,340,.45,0,'triangle')
+}
+async function full(){
  try{
- let r=await fetch('./api',{method:'POST',headers:{'Content-Type':'application/json',...(admin?{'X-Host-Key':key}:{})},body:JSON.stringify(data),signal:ctrl.signal})
+ const d=document,el=d.documentElement
+ if(d.fullscreenElement||d.webkitFullscreenElement)await (d.exitFullscreen||d.webkitExitFullscreen).call(d)
+ else if(el.requestFullscreen||el.webkitRequestFullscreen)await (el.requestFullscreen||el.webkitRequestFullscreen).call(el)
+ else warn('На Mac нажми Control + Command + F')
+ }catch{warn('Для полного экрана на Mac нажми Control + Command + F')}
+}
+$('full').onclick=full
+function tools(){
+ clearTimeout(hideTimer);$('tools').classList.add('active')
+ hideTimer=setTimeout(()=>$('tools').classList.remove('active'),3000)
+}
+if(show){
+ tools();onpointermove=tools;onpointerdown=tools
+ onkeydown=e=>{if(!e.metaKey&&!e.ctrlKey&&e.code==='KeyF')full()}
+ for(let event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>$('full').textContent=document.fullscreenElement||document.webkitFullscreenElement?'Свернуть':'На весь экран')
+}
+function preview(){
+ began=null
+ s={phase:'wait',players:[],duration:45000}
+ $('launch').hidden=false;$('qr').hidden=true
+ $('invite').querySelector(':scope > strong').textContent='Ты за рулём'
+ $('invite').querySelector('p').textContent='Голос имитируется. Нажми BOOST в гонке.'
+ $('total').textContent='ДЕМО  /  10 МАШИН'
+ $('rules').textContent='ПРОБЕЛ  /  BOOST ×2'
+ $('startDemo').onclick=runDemo
+}
+function practice(){
+ if(demo&&s.phase==='race'&&!isFinite(s.players[0].at))s.players[0].at=Math.max(0,performance.now()-began)
+}
+$('demoBoost').onclick=practice
+if(demo)addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(s.phase==='race')practice();else if(s.phase!=='count')runDemo()}})
+function runDemo(){
+ began=performance.now()+3000
+ s={phase:'count',round:began,players:'Даня Эми Юля Саша Макс Настя Миша Лена Вика Костя'.split(' ').map((name,i)=>({name,id:i,color:i,x:0,v:0,at:i?3200+i*2730:Infinity}))}
+ positions={};$('demo').hidden=false
+}
+$('demo').onclick=runDemo
+function simulate(t){
+ let d=t-began
+ if(!began||s.phase==='done')return
+ s.phase=d<0?'count':'race';s.ms=d<0?-d:45000-d
+ if(d<=0)return
+ function position(p,ms){
+  const area=u=>(p.id ? .66+.021*p.id:.85)*u+172.2*(Math.cos(p.id*2)-Math.cos(u/1230+p.id*2))
+  if(!isFinite(p.at))return area(ms)/32400
+  return (area(ms)+area(Math.max(p.at,Math.min(p.at+3000,ms)))-area(p.at))/32400
+ }
+ if(s.players.some(p=>position(p,d)>=1)){
+  let lo=0,hi=d
+  for(let i=0;i<38;i++){
+   let mid=(lo+hi)/2
+   if(s.players.some(p=>position(p,mid)>=1))hi=mid
+   else lo=mid
+  }
+  d=hi
+ }
+ for(let p of s.players){
+ p.v=(p.id ? .66+.021*p.id : .85)+.14*Math.sin(d/1230+p.id*2)
+ p.turbo=d>=p.at?Math.max(0,p.at+3000-d):0
+ p.x=Math.min(1,position(p,d))
+ }
+ let win=s.players.find(p=>p.x>=1)
+ if(win){s.phase='done';s.winner=win.name;s.reason='Финиш';s.ms=d;s.players.forEach(p=>p.v=p.turbo=0)}
+}
+function sorted(){return [...s.players].sort((a,b)=>b.x-a.x)}
+function auditorium(t,sec,wait,count,paused,done){
+ $('lobby').hidden=!wait;$('road').hidden=$('hud').hidden=wait
+ $('banner').hidden=!(count||done||paused);$('confetti').hidden=!done||!s.winner
+ let cue=s.round+'-'+s.phase+(count?Math.max(1,sec):'')
+ if(cue!==lastCue){
+ lastCue=cue
+ if(count){tone(420,420,.15);if(sec===3)tone(45,180,1.9,0,'sawtooth')}
+ if(s.phase==='race')tone(840,1320,.43)
+ if(done)[392,494,587,784,988].forEach((n,i)=>tone(n,n,.56,i*.12,'triangle'))
+ if(paused)$('banner').innerHTML='<b>ПАУЗА</b>Можно выдохнуть'
+ if(count)$('banner').innerHTML='<div>'+[3,2,1].map(n=>'<span style="color:'+(sec<=n?'#ff365f':'#484260')+'">● </span>').join('')+'</div><b class="count">'+Math.max(1,sec)+'</b>'
+ if(done){
+ let best=sorted().filter(p=>p.x>0).slice(0,3)
+ $('banner').innerHTML='<small>'+s.reason+' · '+(s.ms/1000).toFixed(2)+' с</small><b>'+(s.winner?'ФИНИШ':'НЕТ ПОБЕДИТЕЛЯ')+'</b><div id="podium">'+best.map((p,j)=>'<div class="place" style="--tone:'+colors[p.color]+'">'+p.name+'<em>'+(1+s.players.filter(q=>q.x>p.x).length)+'</em></div>').join('')+'</div>'
+ }
+ }
+ if(wait){city(t);return}
+ if(demo){
+  const you=s.players[0]
+  $('tools').classList.toggle('practice',!done)
+  $('demoBoost').hidden=done
+  $('demoBoost').disabled=count||isFinite(you.at)
+  $('demoBoost').textContent=you.turbo?'×2 • '+(you.turbo/1000).toFixed(1)+' с':isFinite(you.at)?'BOOST ИСПОЛЬЗОВАН':'ДАНЯ • BOOST ×2'
+ }
+ let cars=sorted(),boosts=cars.filter(p=>p.turbo)
+ if(!paused&&boosts.some(p=>!activeBoost.has(p.id)))tone(110,1800,.5,0,'triangle')
+ activeBoost=new Set(boosts.map(p=>p.id))
+ $('leader').textContent=done?s.winner:count?'На старт!':paused?'Пауза':cars[0]?.x?'Лидер · '+cars[0].name:'Поехали!'
+ $('clock').textContent=done?(s.ms/1000).toFixed(2)+' с':count?'СТАРТ':sec+' с'
+ track(t);if(done&&s.winner)celebrate(t)
+}
+let wantBoost=false
+$('boost').onclick=()=>{if(s?.phase==='race'&&me&&!me.used&&hot()&&cal){wantBoost=true;$('boost').disabled=true}}
+function frame(t){
+ requestAnimationFrame(frame)
+ if(demo)simulate(t)
+ if(!s)return
+ let wait=s.phase==='wait',done=s.phase==='done',count=s.phase==='count',paused=s.phase==='pause',elapsed=demo||done||paused?0:Math.max(0,performance.now()-stamp),sec=Math.ceil(Math.max(0,s.ms-elapsed)/1000)
+ if(show){auditorium(t,sec,wait,count,paused,done);return}
+ if(!me||admin)return
+ let [c,w,h]=surface('car'),z=Math.min(w/55,h/18)
+ let left=Math.max(0,me.turbo-elapsed),running=!paused&&!done&&hot()&&cal
+ let v=running?power*(left?2:1):0
+ vehicle(c,w/2-19*z,(h-15*z)/2,z,me.color,v,t,left>0)
+ $('boost').hidden=done
+ $('boost').disabled=!running||s.phase!=='race'||me.used||wantBoost
+ $('boost').classList.toggle('burning',left>0)
+ $('boost').textContent=left?'×2  •  '+(left/1000).toFixed(1)+' с':me.used?'BOOST ИСПОЛЬЗОВАН':wantBoost?'BOOST…':'BOOST ×2'
+ $('speed').textContent=done||!cal?'':'СКОРОСТЬ  '+Math.round(v*100)+'%'
+ $('fill').style.clipPath='inset(0 '+(100-Math.min(1,v)*100)+'% 0 0)'
+ $('resume').hidden=done||hot()||opening
+ $('big').textContent=done?(s.winner===me.name?'Ты победил!':s.winner||'Нет победителя'):paused?'Пауза':!hot()?'Микрофон':!cal?'Тишина…':wait?'Ты на старте':count?Math.max(1,sec):sec+' с'
+ $('info').textContent=done?(s.winner?'Победитель • ':'')+s.reason:paused?'Жди продолжения':!hot()?'Включи микрофон, чтобы ехать':!cal?'Измеряем шум зала':wait?'Проверь голос. Если сразу 100%, отодвинь телефон. Не сворачивай страницу.':count?'Приготовься!':'Дистанция • '+Math.floor(me.x*100)+'%  /  '+(me.used?'Можно делать паузы':'Один буст на 3 секунды')
+}
+let sig='',seq=0,applied=0,acting=false,editing=false,logged=false
+function locked(){
+ logged=false;$('panel').hidden=true;$('login').hidden=false;$('logout').hidden=true
+}
+async function api(data){
+ let n=++seq,ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),4000)
+ try{
+ let r=await fetch('./api',{method:'POST',headers:{'Content-Type':'application/json',...(admin?{'X-Drive':'1'}:{}),...(data.op==='login'?{'X-Host-Key':$('pass').value.trim()}:{})},body:JSON.stringify(data),signal:ctrl.signal})
  let a=await r.json()
- if(a.error)throw Error(a.error)
  if(n<applied)return
- applied=n;s=a;stamp=performance.now()
+ if(r.status===403){locked();if(!data.op)return}
+ if(a.error)throw Error(a.error)
+ applied=n
+ if(data.op==='logout'){locked();return}
+ if(a.round!==s?.round){positions={};wantBoost=false}
+ s=a;stamp=performance.now()
  if(a.token){token=a.token;localStorage.krikToken=token}
  update()
  }finally{clearTimeout(timer)}
 }
+function gainText(){let g=Number($('gain').value);$('gainval').textContent=(g>0?'+':'')+g+' дБ'}
 function update(){
- let wait=s.phase==='wait',done=s.phase==='done',cars=s.players,num=cars.filter(p=>p.ready).length
+ let wait=s.phase==='wait',done=s.phase==='done',paused=s.phase==='pause',cars=s.players,num=cars.filter(p=>p.ready).length
  if(admin){
- sessionStorage.hostKey=key;$('login').hidden=true;$('panel').hidden=false
- $('go').disabled=!wait||!num||num!==cars.length
- $('again').hidden=wait;$('again').textContent=done?'Реванш':'Отменить старт'
- $('status').textContent=wait?'Готовы '+num+' из '+cars.length:done?'Финиш • '+(s.winner||'без победителя'):(s.phase==='count'?'Старт через ':'Осталось ')+Math.ceil(s.ms/1000)+' с'
- $('tip').textContent=wait?'До 20 машин. Убавь музыку и дождись зелёных отметок.':done?'Для реванша участникам нужно снова включить микрофон.':'Заезд остановится на финише или через 45 секунд.'
+ logged=true;$('pass').value='';$('login').hidden=true;$('panel').hidden=$('logout').hidden=false
+ $('go').disabled=(wait&&(!num||num!==cars.length))||s.phase==='count'
+ $('go').textContent=wait?'Дать старт':done?'Реванш':paused?'Продолжить':s.phase==='count'?'Стартуем…':'Пауза'
+ $('again').hidden=wait||done;$('again').textContent='Отменить заезд'
+ $('ready').textContent=wait?num+' / '+cars.length:cars.length+' / 20'
+ $('empty').hidden=!!cars.length
+ $('status').textContent=wait?'Готовы '+num+' из '+cars.length:done?'Финиш • '+(s.winner||'без победителя'):(paused?'Пауза • ':s.phase==='count'?'Старт через ':'Осталось ')+Math.ceil(s.ms/1000)+' с'
+ $('tip').textContent=wait?'Если у всех сразу 100%, сдвинь ползунок влево. Если машинам трудно разогнаться, вправо.':done?'Для реванша участникам нужно снова включить микрофон.':'Чувствительность меняется сразу у всех.'
+ if(!editing&&document.activeElement!==$('duration')){$('duration').value=s.duration;$('gain').value=s.gain;gainText()}
+ $('duration').disabled=!wait
  }else if(show){
- $('total').textContent=cars.length?'На старте • '+num+' / '+cars.length:'Ждём участников'
+ $('total').textContent=cars.length?'Готовы  '+num+' / '+cars.length:'Регистрация открыта'
+ $('rules').textContent='До 20 игроков  ///  '+s.duration/1000+' с'
+ $('hint').hidden=!!cars.length
  }else{
  me=cars.find(p=>p.id===s.me)
- if(!me||done){if(stream)stop();if(!me){token='';localStorage.removeItem('krikToken')}}
+ if(!me||done){if(stream||opening)stop();if(!me){token='';localStorage.removeItem('krikToken')}}
+ if(!me||me.used||s.phase!=='race')wantBoost=false
  $('join').hidden=!!me;$('drive').hidden=!me
  if(me){$('who').textContent=me.name;$('who').style.color=colors[me.color]}
  return
  }
- let html=(admin&&!wait?[...cars].sort((a,b)=>b.x-a.x):cars).map(p=>'<div><span style="color:'+colors[p.color]+'">▰</span>'+p.name+' '+(wait?(p.ready?'<span style="color:#38ffb1">✓</span>':'…'):Math.floor(p.x*100)+'%')+(admin&&wait?'<button data-id="'+p.id+'">×</button>':'')+'</div>').join('')
+ let html=(admin&&!wait?sorted():cars).map(p=>'<div><b style="color:'+colors[p.color]+'">▰ </b>'+p.name+' '+(wait?(p.ready?'<i>✓</i>':'…'):'<span>'+(p.turbo?'×2  ':'')+Math.floor(p.x*100)+'%</span>')+(admin&&wait?'<button data-id="'+p.id+'">×</button>':'')+'</div>').join('')
  if(sig!==html){sig=html;$(admin?'roster':'names').innerHTML=html}
 }
-async function host(op,id){if(acting)return;acting=true;try{await api({cmd:'host',op,id})}catch(e){warn(e.message)}finally{acting=false}}
-$('login').onsubmit=e=>{e.preventDefault();key=$('login').elements[0].value.trim();host()}
+async function host(op,id){
+ if(acting)return
+ acting=true
+ try{await api({cmd:'host',op,id,remember:$('remember').checked,gain:Number($('gain').value),duration:Number($('duration').value)})}
+ catch(e){warn(e.message)}finally{acting=false}
+}
+$('gain').oninput=()=>{editing=true;gainText()}
+$('gain').onchange=$('duration').onchange=async()=>{editing=true;await host('settings');editing=false}
+$('login').onsubmit=e=>{e.preventDefault();host('login')}
+$('logout').onclick=()=>host('logout')
+$('open').onclick=()=>{
+ let win=window.open('./screen','driveAudience','popup,width=1280,height=720,resizable=yes')
+ if(win)win.focus();else warn('Разреши всплывающие окна для этой страницы')
+}
 $('roster').onclick=e=>{if(e.target.dataset.id)host('kick',e.target.dataset.id)}
-$('go').onclick=()=>host('start')
-$('again').onclick=()=>{if(s.phase==='done'||confirm('Вернуть всех на старт?'))host('again')}
+$('go').onclick=()=>host(({wait:'start',race:'pause',pause:'resume',done:'again'})[s.phase])
+$('again').onclick=()=>{if(confirm('Вернуть всех на старт?'))host('again')}
 $('reset').onclick=()=>{if(confirm('Убрать всех участников?'))host('reset')}
 $('resume').onclick=()=>mic().catch(e=>warn(e.message))
 $('join').onsubmit=async e=>{
@@ -228,16 +422,16 @@ $('join').onsubmit=async e=>{
 async function poll(){
  try{
  if(show)await api({cmd:'view'})
- else if(admin){if(!acting&&key&&!$('panel').hidden)await api({cmd:'host'})}
- else if(token)await api({cmd:'mic',token,ready:hot()&&cal,power,round:s?.round})
+ else if(admin){if(!acting&&logged)await api({cmd:'host'})}
+ else if(token)await api({cmd:'mic',token,ready:hot()&&cal,power,round:s?.round,boost:wantBoost})
  }catch(e){warn('Восстанавливаем связь…')}
  let fast=['race','count'].includes(s?.phase)
- setTimeout(poll,fast?(admin?300:110):s?.phase==='done'?900:480)
+ setTimeout(poll,fast?(admin?300:100):s?.phase==='done'?900:450)
 }
-if(demo)runDemo()
+if(demo)preview()
 else{
  if(show)$('qr').src='./qr.svg'
- else if(admin){key=sessionStorage.hostKey||'';if(key)host()}
+ else if(admin)host()
  else token=localStorage.krikToken||''
  poll()
 }
