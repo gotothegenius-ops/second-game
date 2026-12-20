@@ -188,9 +188,9 @@ class Race:
             name=' '.join(re.sub('[^а-яА-ЯёЁa-zA-Z0-9 _-]','',str(d.get('name',''))).split())[:14]
             require(self.phase=='wait','Регистрация закрыта')
             require(name,'Введи имя буквами или цифрами')
-            require(len(self.players)<20,'Все дорожки заняты')
+            require(len(self.players)<50,'Все дорожки заняты')
             require(all(q['name'].lower()!=name.lower() for q in self.players.values()),'Имя занято. Добавь цифру')
-            color=min(set(range(20))-{q['color'] for q in self.players.values()})
+            color=min(set(range(50))-{q['color'] for q in self.players.values()})
             token=secrets.token_urlsafe(24)
             p=dict(id=secrets.token_hex(8),name=name,color=color,seen=t,x=0,v=0,ready=False,boost=0)
             self.players[token]=p
@@ -231,8 +231,8 @@ class Race:
                 self.reset()
         ms={'wait':0,'count':self.start-t,'race':self.start+self.duration-t,'pause':self.start+self.duration-getattr(self,'paused',0),'done':self.end-self.start}[self.phase]
         clock=self.paused if self.phase=='pause' else t
-        cars=[dict(used=bool(q['boost']),turbo=max(0,q['boost']-clock) if self.phase in ('race','pause') else 0,id=q['id'],name=q['name'],color=q['color'],ready=ready(q),x=round(q['x'],6),v=round(q['v'],3) if self.phase=='race' and t-q['seen']<550 else 0) for q in self.players.values() if cmd not in ('mic','join') or q is p]
-        return dict(gain=self.gain,duration=self.duration,players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
+        cars=[dict(used=bool(q['boost']),turbo=max(0,q['boost']-clock) if self.phase in ('race','pause') else 0,id=q['id'],name=q['name'],color=q['color'],ready=ready(q),x=round(q['x'],6),v=round(q['v'],3) if self.phase=='race' and t-q['seen']<550 else 0) for q in (([p] if p else []) if cmd in ('mic','join') else self.players.values())]
+        return dict(total=len(self.players),lane=list(self.players).index(token) if p else None,gain=self.gain,duration=self.duration,players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
 race=Race()
 race_lock=threading.Lock()
 

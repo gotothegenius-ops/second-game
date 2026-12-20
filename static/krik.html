@@ -49,17 +49,38 @@ main{width:min(94%,1050px);margin:auto;padding:30px 0}article,form{padding:24px;
 #launch{background:repeating-conic-gradient(#292749 0 25%,#131224 0 50%) 0 0/7vh 7vh;display:grid;align-content:center;justify-items:center;gap:3vh;height:44vh;margin-bottom:2vh}
 #launch button{font:1000 italic min(3vw,5vh) Arial;box-shadow:0 .7vh #778731}
 #launch strong{background:#0b0b1d;padding:10px;color:var(--acid)}
-#demoBoost{background:var(--acid);color:#080913;font-weight:900;opacity:1}#tools.practice{opacity:1;bottom:0;top:auto}
+#tools #demoBoost{background:var(--acid);color:#080913;font-weight:900;opacity:1}#tools.practice{opacity:1;bottom:0;top:auto}
 body:has(#tools.practice) #road{height:calc(88vh - 38px)}#tools.practice button{padding:5px 10px;font-size:13px}
-#tools.practice #demoBoost:disabled{background:#b4aaca}
+#tools.practice #demoBoost:disabled{background:#b4aaca;color:#101124}
 @media(orientation:portrait){#launch{height:31vh}#launch button{font-size:5vw}}
+
+#screen{--horizon:19dvh}
+#screen.crowd{--horizon:14dvh}
+#hud{position:relative;isolation:isolate;height:var(--horizon);background:#0b0c1a;border:0}
+#skyline{position:absolute;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated}
+#hud .logo,#clock,#leader{background:#07081be6;padding:.15em .38em;border-radius:4px;box-shadow:0 3px 0 #835dff}
+#leader{position:absolute;left:50%;transform:translateX(-50%) skewX(-7deg);white-space:nowrap;max-width:39vw;overflow:hidden;text-overflow:ellipsis}
+#clock{font-size:min(4vw,5.5vh);box-shadow:0 3px 0 var(--acid)}
+#road{height:calc(100dvh - var(--horizon))}
+body:has(#tools.practice) #road{height:calc(100dvh - var(--horizon) - 38px)}
+#banner{top:var(--horizon)}
+#lobby.busy #grid{height:35%}
+#lobby.busy #city{height:65%}
+#lobby.busy #intro{top:4vh}
+#lobby.busy #intro .logo{font-size:min(9vw,13.4vh)}
+#lobby.busy #invite{top:2vh;padding:1.2vh 1vw}
+#lobby.busy #qr{width:min(27vw,44vh)}
+#lobby.busy #names{grid-template-columns:repeat(7,minmax(0,1fr));font-size:min(1.33vw,2.52vh);line-height:1.16;gap:.45vh .45vw}
+#lobby.busy #names div{letter-spacing:-.03em}
+#size{font-size:clamp(14px,2vh,28px);padding:8px 14px}
+@media(min-width:801px){#panel article:first-child{position:sticky;top:10px}}
 </style>
 <section id="screen" hidden>
 <div id="lobby"><canvas id="city" width="800" height="350"></canvas>
 <div id="intro"><div class="mono">/// ГОНКИ НА ГОЛОСАХ</div><div class="logo">SCREAM<i>DRIVE</i></div></div>
-<div id="invite"><div id="launch" hidden><strong>ДЕМО</strong><button class="primary" id="startDemo">СТАРТ</button></div><img id="qr" alt="QR для входа в гонку"><strong>Сканируй и играй</strong><p>Введи имя и включи микрофон</p></div>
+<div id="invite"><div id="launch" hidden><select id="size" aria-label="Число машин"><option value="50">50 машин</option><option value="40">40 машин</option><option value="20">20 машин</option><option value="10">10 машин</option></select><button class="primary" id="startDemo">СТАРТ</button></div><img id="qr" alt="QR для входа в гонку"><strong>Сканируй и играй</strong><p>Введи имя и включи микрофон</p></div>
 <div id="grid"><div class="flex spread"><strong id="total"></strong><small id="rules"></small></div><div id="names"></div><div id="hint">Чем громче голос, тем быстрее машина. <i>BOOST ×2</i> на 3 секунды!</div></div></div>
-<div id="hud" class="flex spread" hidden><div class="logo">SCREAM<i>DRIVE</i></div><span id="leader"></span><span id="clock"></span></div>
+<div id="hud" class="flex spread" hidden><canvas id="skyline" height="100"></canvas><div class="logo">SCREAM<i>DRIVE</i></div><span id="leader"></span><span id="clock"></span></div>
 <canvas id="road" hidden></canvas><div id="banner" hidden></div><canvas id="confetti" hidden></canvas>
 <div id="tools" class="active"><button id="demoBoost" hidden>BOOST ×2</button> <button id="demo" hidden>Повторить демо</button> <button id="sound">Включить звук</button> <button id="full">На весь экран</button></div></section>
 <main id="host" hidden><div class="flex spread"><div class="logo">SCREAM<i>DRIVE</i></div><div class="flex"><a href="./demo" target="_blank" rel="noopener">Демо</a><button id="open">Экран зала</button><button id="logout" hidden>Выйти</button></div></div>
@@ -75,6 +96,7 @@ body:has(#tools.practice) #road{height:calc(88vh - 38px)}#tools.practice button{
 const $=id=>document.getElementById(id), mode=location.protocol==='file:'?'demo':location.pathname.split('/').filter(Boolean).pop(), show=['demo','screen'].includes(mode), admin=mode==='host', demo=mode==='demo'
 $(show?'screen':admin?'host':'phone').hidden=false
 const colors=['#ff4161','#25e6ff','#ffd534','#8cf23e','#cc83ff','#ff823c','#f055cc','#32ffac','#698aff','#fff2dd','#ff764e','#66ceff','#dfed53','#54de85','#a385ff','#ffaf3b','#ff91bc','#16e2d4','#aabaff','#edd393']
+for(let i=20;i<50;i++)colors.push('#'+['c5ff30','ff5e98','59e8ff','ffc652','9b99ff','ff704b','54ffd4','f271ff','faff9d','95f188','79bdff','ffd995','ff4984','d8aaff','81fff7'][(i-20)%15])
 let s,stamp=0,positions={},token='',key='',power=0,me
 function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))}
 let backdrop
@@ -138,25 +160,131 @@ function surface(id){
  if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
  let c=el.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return [c,w,h]
 }
+// Tile the pixel layers separately so parallax never redraws a whole skyline.
+let tiles,travel=0,previousFrame=0,motionRound,roadSpeed=0
+function skyline(){
+ const layers=[]
+ let seed=528
+ const random=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let layer=0;layer<4;layer++){
+  let tile=document.createElement('canvas');tile.width=960;tile.height=100
+  let c=tile.getContext('2d'),r=(...args)=>rect(c,...args)
+  if(layer===0){
+   let g=c.createLinearGradient(0,0,0,100)
+   ;['#070828','#26126a','#742cbd','#f44a93','#ff946e'].forEach((a,i)=>g.addColorStop(i/4,a))
+   r(0,0,960,100,g)
+   for(let i=0;i<165;i++)r(random()*960,random()*53,1,1,'#eee8ff99')
+   for(let j=-33;j<=33;j++){let w=Math.sqrt(1089-j*j);if(j<0||j%5<3)r(660-w,43+j,2*w,1,'hsl('+(15-j*.9)+' 100% '+(73-j*.42)+'%)')}
+  }else if(layer!==3){
+   for(let x=0;x<960;){
+    let far=layer===1,w=Math.floor(9+random()*(far?19:31)),y=Math.floor((far?21:40)+random()*43),ink=far?'#442174':'#120e38'
+    r(x,y,w,100-y,ink);r(x+3,y-3,w*.5,4,ink)
+    if(random()>.6){r(x+4,y-15,1,15,ink);r(x+4,y-15,1,2,'#ff4979')}
+    let light=random()>.5?'#29edff':'#fa52c9'
+    r(x,y,1,100-y,far?'#ab44bf':light)
+    for(let j=y+3;j<94;j+=4)for(let k=3;k<w-2;k+=4)
+     if(random()>.57)r(x+k,j,2,2,far?'#dc83ff72':random()>.5?light+'b0':'#fff6b67a')
+    if(!far&&w>22&&random()>.5){
+     r(x+3,y+3,w-7,13,light);r(x+4,y+4,w-9,11,'#211243')
+     for(let q=x+6;q<x+w-9;q+=6)for(let a=-3;a<=3;a++)r(q+3-Math.abs(a),y+9+a,2,1,light)
+    }
+    x+=w+Math.floor(random()*4)
+   }
+  }else{
+   r(0,93,960,7,'#090d24');r(0,93,960,1,'#ea39dc');r(0,98,960,2,'#45eaff')
+   for(let x=0;x<960;x+=48)r(x,95,21,2,'#9b69f3')
+   for(let x=5;x<960;x+=160){
+    r(x,59,3,35,'#0b0925');r(x,58,18,3,'#0b0925');r(x+5,61,13,2,'#d7ffff')
+    for(let i=0;i<24;i++)r(x+5-i*.1,63+i,13+i*.5,1,'rgba(87,229,255,'+(.34-i*.014)+')')
+   }
+  }
+  layers.push(tile)
+ }
+ return layers
+}
+function panorama(){
+ tiles??=skyline()
+ const canvas=$('skyline'),ctx=canvas.getContext('2d')
+ let width=Math.min(2600,Math.max(500,Math.round(canvas.clientWidth*100/Math.max(1,canvas.clientHeight))))
+ if(width!==canvas.width)canvas.width=width
+ for(let i=0;i<4;i++){
+  let x=-Math.floor(travel*[.009,.055,.16,.54][i])%960
+  for(;x<width;x+=960)ctx.drawImage(tiles[i],x,0)
+ }
+}
+const columnCount=n=>n<=14?1:n<=32?2:3
+const laneCount=(n,cols,col)=>Math.floor(n/cols)+(col<n%cols?1:0)
+function locationHint(n,index){
+ if(!n||index==null)return ''
+ const cols=columnCount(n)
+ for(let col=0;col<cols;col++){
+  const count=laneCount(n,cols,col)
+  if(index<count)return ' · '+(cols>1?'Колонка '+(col+1)+' · ':'')+'№ '+(index+1)
+  index-=count
+ }
+ return ''
+}
 function track(t){
- let [c,w,h]=surface('road');if(!w||!h)return;let cars=s.players,n=cars.length,H=h/Math.max(4,n),offset=(h-H*n)/2,z=Math.min(H*.037,w/300),f=w*.928
- rect(c,0,0,w,h,'#080916')
- for(let i=0;i<n;i++){
- let y=i*H+offset,p=cars[i],a=colors[p.color]
- rect(c,0,y,w,H,i%2?p.turbo?'#102f47':'#191a32':p.turbo?'#103852':'#101226')
- for(let j=0;j<w;j+=w/26)rect(c,j,y,w/48,2,'#424560')
- rect(c,0,y,6,H-2,a)
- let unit=Math.max(1,Math.min(Math.max(5,Math.round(H/7)),Math.floor(w*.021)))
- for(let j=0;j<H;j+=unit)for(let k=0;k<3;k++)rect(c,f+k*unit,y+j,unit,Math.min(unit,H-j),(k+j/unit)%2?'#fff3df':'#0d0a21')
- let x0=Math.max(20,w*.052-z*16),goal=x0+p.x*(f-z*39-x0)
- let x=positions[p.id]=s.phase==='race'?(positions[p.id]??goal)*.84+goal*.16:goal
- let font=Math.min(H*.405,w*.021)
- c.font='900 '+font+'px Arial';c.fillStyle='#fff9ec';c.textAlign='center'
- let size=Math.min(w*.16,c.measureText(p.name).width)
- c.fillText(p.name,Math.max(size/2+12,x+19*z),y+H*.395,w*.16)
- vehicle(c,x,y+H*.43,z,p.color,p.v*(p.turbo?2:1),t,p.turbo>0)
+ const [c,w,h]=surface('road')
+ if(!w||!h)return
+ const cars=s.players,n=cars.length
+ if(!n)return
+ const run=s.phase==='race'
+ if(motionRound!==s.round){motionRound=s.round;roadSpeed=travel=0;positions={}}
+ const dt=Math.max(0,Math.min(80,t-previousFrame));previousFrame=t
+ const max=cars.reduce((v,p)=>Math.max(v,p.v*(p.turbo?2:1)),0)
+ roadSpeed+=((run?max:0)-roadSpeed)*(1-Math.exp(-dt/180))
+ if(run)travel+=dt*(.09+.38*roadSpeed)
+ panorama()
+ const cols=columnCount(n),rows=Math.max(4,Math.ceil(n/cols)),H=h/rows,W=w/cols
+ const z=Math.min(H*.035,W/120),font=Math.min(H*.404,W*.049,w*.023)
+ const step=Math.max(28,Math.round(W/12)),line=Math.max(1,H*.018)
+ const stripe=Math.max(3,Math.min(13,Math.floor(H/6),Math.floor(W*.018)))
+ const f=W-3*stripe-6
+ c.font='900 '+font+'px Arial';c.textAlign='center'
+ rect(c,0,0,w,h,'#090b1e')
+ let idx=0
+ for(let col=0;col<cols;col++){
+  const count=laneCount(n,cols,col),offset=(h-H*count)/2
+  c.save();c.translate(Math.round(col*W),0);c.beginPath();c.rect(0,0,W,h);c.clip()
+  for(let row=0;row<count;row++){
+   const p=cars[idx++],y=offset+row*H,a=colors[p.color],boost=p.turbo>0
+   c.save();c.translate(0,Math.round(y))
+   rect(c,0,0,W,H,boost?'#0c3451':row%2?'#171a35':'#10122a')
+   rect(c,0,H*.86,W,H*.11,boost?'#105274':'#090b1d88')
+   rect(c,0,0,W,line,'#323656')
+   for(let j=-(travel*W/800)%step;j<f;j+=step){
+    rect(c,j,0,step*.41,line,'#898baf')
+    rect(c,j,H*.86,step*.6,line,boost?'#6dfaff99':'#444b7744')
+   }
+   rect(c,1,2,Math.max(3,W*.006),H-4,a)
+   const tag=Math.min(24,H*.38,W*.044)
+   c.save();c.font='bold '+tag+'px monospace';c.textAlign='left';c.fillStyle='#b1b5d8'
+   c.fillText(String(row+1).padStart(2,'0'),8,H*.68)
+   c.restore()
+   const start=Math.max(12+tag*1.3,W*.044-z*12),target=start+p.x*(f-z*39-start)
+   const x=positions[p.id]=run?target+((positions[p.id]??target)-target)*Math.exp(-dt/69):target
+   const middle=x+19*z
+   if(p.v>.03){
+    rect(c,x+3*z,H*.96,z*33,line,boost?'#73efff':a+'a0')
+    const len=Math.min(x,12*z+z*p.v*(boost?65:24))
+    for(let k=0;k<4;k++){
+     const tail=len*((travel*.003+k*.27)%1)
+     rect(c,x-tail,H*(.60+k*.088),tail,Math.max(1,z*.52),boost?'#39edffaa':a+'72')
+    }
+   }
+   const maxText=Math.min(W*.66,f-18),tw=Math.min(maxText,c.measureText(p.name).width)
+   c.fillStyle=boost?'#74faff':'#fff'
+   c.fillText(p.name,Math.min(f-tw/2-3,Math.max(tw/2+9,middle)),H*.4,maxText)
+   vehicle(c,x,H*.44,z,p.color,p.v*(boost?2:1),travel*2,boost)
+   c.restore()
+  }
+  rect(c,f,offset,stripe*3,H*count,'#101026')
+  for(let j=0;j<H*count;j+=stripe)for(let k=0;k<3;k++)if((j/stripe+k)%2===0)rect(c,f+k*stripe,offset+j,stripe,Math.min(stripe,H*count-j),'#d9dbf2')
+  rect(c,W-5,0,5,h,'#070813')
+  c.restore()
  }
- }
+}
 function celebrate(t){let [c,w,h]=surface('confetti');for(let i=0;i<95;i++)rect(c,(i*799+Math.sin(i+t/350)*22)%w,(i*103+t*(.07+i%4*.03))%h,6,9,colors[i%20])
 }
 let ctx,stream,an,buf,cal=false,opening=false,lockScreen,serial=0
@@ -214,7 +342,7 @@ async function mic(){
  finally{opening=false}
 }
 function warn(m){$('msg').textContent=m;clearTimeout(warn.timer);warn.timer=setTimeout(()=>$('msg').textContent='',4000)}
-let fx,enabled=false,lastCue='',activeBoost=new Set(),began,hideTimer
+let lastBoostSound=-1000,fx,enabled=false,lastCue='',activeBoost=new Set(),began,hideTimer
 function tone(from,to,len,delay=0,wave='sine'){
  if(!fx||!enabled)return
  let o=fx.createOscillator(),a=fx.createGain(),t=fx.currentTime+delay
@@ -249,7 +377,7 @@ function preview(){
  $('launch').hidden=false;$('qr').hidden=true
  $('invite').querySelector(':scope > strong').textContent='Ты за рулём'
  $('invite').querySelector('p').textContent='Голос имитируется. Нажми BOOST в гонке.'
- $('total').textContent='ДЕМО  /  10 МАШИН'
+ $('total').textContent='ДЕМО  /  НОЧНОЙ ЗАЕЗД'
  $('rules').textContent='ПРОБЕЛ  /  BOOST ×2'
  $('startDemo').onclick=runDemo
 }
@@ -260,7 +388,7 @@ $('demoBoost').onclick=practice
 if(demo)addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(s.phase==='race')practice();else if(s.phase!=='count')runDemo()}})
 function runDemo(){
  began=performance.now()+3000
- s={phase:'count',round:began,players:'Даня Эми Юля Саша Макс Настя Миша Лена Вика Костя'.split(' ').map((name,i)=>({name,id:i,color:i,x:0,v:0,at:i?3200+i*2730:Infinity}))}
+ s={phase:'count',round:began,players:'Даня Эми Юля Саша Макс Настя Миша Лена Вика Костя Ваня Ева Катя Антон Лёша Соня Артём Аня Дима Алёна Глеб Маша Кирилл Руслан Рома Лиза Валера Слава Милана Боря Яна Кира Паша Злата Денис Даша Женя Лев Олег Серёжа Вася Полина Егор Ксюша Вова Илья Ника Тимур Марк Мила'.split(' ').slice(0,Number($('size').value)).map((name,i)=>({name,id:i,color:i,x:0,v:0,at:i?1800+(i*7493)%28700:Infinity}))}
  positions={};$('demo').hidden=false
 }
 $('demo').onclick=runDemo
@@ -270,7 +398,7 @@ function simulate(t){
  s.phase=d<0?'count':'race';s.ms=d<0?-d:45000-d
  if(d<=0)return
  function position(p,ms){
-  const area=u=>(p.id ? .66+.021*p.id:.85)*u+172.2*(Math.cos(p.id*2)-Math.cos(u/1230+p.id*2))
+  const area=u=>(p.id ? .59+.005*p.id:.85)*u+172.2*(Math.cos(p.id*2)-Math.cos(u/1230+p.id*2))
   if(!isFinite(p.at))return area(ms)/32400
   return (area(ms)+area(Math.max(p.at,Math.min(p.at+3000,ms)))-area(p.at))/32400
  }
@@ -284,7 +412,7 @@ function simulate(t){
   d=hi
  }
  for(let p of s.players){
- p.v=(p.id ? .66+.021*p.id : .85)+.14*Math.sin(d/1230+p.id*2)
+ p.v=(p.id ? .59+.005*p.id : .85)+.14*Math.sin(d/1230+p.id*2)
  p.turbo=d>=p.at?Math.max(0,p.at+3000-d):0
  p.x=Math.min(1,position(p,d))
  }
@@ -308,6 +436,7 @@ function auditorium(t,sec,wait,count,paused,done){
  $('banner').innerHTML='<small>'+s.reason+' · '+(s.ms/1000).toFixed(2)+' с</small><b>'+(s.winner?'ФИНИШ':'НЕТ ПОБЕДИТЕЛЯ')+'</b><div id="podium">'+best.map((p,j)=>'<div class="place" style="--tone:'+colors[p.color]+'">'+p.name+'<em>'+(1+s.players.filter(q=>q.x>p.x).length)+'</em></div>').join('')+'</div>'
  }
  }
+ $('screen').classList.toggle('crowd',s.players.length>12)
  if(wait){city(t);return}
  if(demo){
   const you=s.players[0]
@@ -317,7 +446,7 @@ function auditorium(t,sec,wait,count,paused,done){
   $('demoBoost').textContent=you.turbo?'×2 • '+(you.turbo/1000).toFixed(1)+' с':isFinite(you.at)?'BOOST ИСПОЛЬЗОВАН':'ДАНЯ • BOOST ×2'
  }
  let cars=sorted(),boosts=cars.filter(p=>p.turbo)
- if(!paused&&boosts.some(p=>!activeBoost.has(p.id)))tone(110,1800,.5,0,'triangle')
+ if(!paused&&boosts.some(p=>!activeBoost.has(p.id))&&t-lastBoostSound>420){lastBoostSound=t;tone(110,1800,.5,0,'triangle')}
  activeBoost=new Set(boosts.map(p=>p.id))
  $('leader').textContent=done?s.winner:count?'На старт!':paused?'Пауза':cars[0]?.x?'Лидер · '+cars[0].name:'Поехали!'
  $('clock').textContent=done?(s.ms/1000).toFixed(2)+' с':count?'СТАРТ':sec+' с'
@@ -374,7 +503,7 @@ function update(){
  $('go').disabled=(wait&&(!num||num!==cars.length))||s.phase==='count'
  $('go').textContent=wait?'Дать старт':done?'Реванш':paused?'Продолжить':s.phase==='count'?'Стартуем…':'Пауза'
  $('again').hidden=wait||done;$('again').textContent='Отменить заезд'
- $('ready').textContent=wait?num+' / '+cars.length:cars.length+' / 20'
+ $('ready').textContent=wait?num+' / '+cars.length:cars.length+' / 50'
  $('empty').hidden=!!cars.length
  $('status').textContent=wait?'Готовы '+num+' из '+cars.length:done?'Финиш • '+(s.winner||'без победителя'):(paused?'Пауза • ':s.phase==='count'?'Старт через ':'Осталось ')+Math.ceil(s.ms/1000)+' с'
  $('tip').textContent=wait?'Если у всех сразу 100%, сдвинь ползунок влево. Если машинам трудно разогнаться, вправо.':done?'Для реванша участникам нужно снова включить микрофон.':'Чувствительность меняется сразу у всех.'
@@ -382,14 +511,15 @@ function update(){
  $('duration').disabled=!wait
  }else if(show){
  $('total').textContent=cars.length?'Готовы  '+num+' / '+cars.length:'Регистрация открыта'
- $('rules').textContent='До 20 игроков  ///  '+s.duration/1000+' с'
+ $('lobby').classList.toggle('busy',cars.length>20)
+ $('rules').textContent='До 50 игроков  ///  '+s.duration/1000+' с'
  $('hint').hidden=!!cars.length
  }else{
  me=cars.find(p=>p.id===s.me)
  if(!me||done){if(stream||opening)stop();if(!me){token='';localStorage.removeItem('krikToken')}}
  if(!me||me.used||s.phase!=='race')wantBoost=false
  $('join').hidden=!!me;$('drive').hidden=!me
- if(me){$('who').textContent=me.name;$('who').style.color=colors[me.color]}
+ if(me){$('who').textContent=me.name+locationHint(s.total,s.lane);$('who').style.color=colors[me.color]}
  return
  }
  let html=(admin&&!wait?sorted():cars).map(p=>'<div><b style="color:'+colors[p.color]+'">▰ </b>'+p.name+' '+(wait?(p.ready?'<i>✓</i>':'…'):'<span>'+(p.turbo?'×2  ':'')+Math.floor(p.x*100)+'%</span>')+(admin&&wait?'<button data-id="'+p.id+'">×</button>':'')+'</div>').join('')
@@ -426,7 +556,7 @@ async function poll(){
  else if(token)await api({cmd:'mic',token,ready:hot()&&cal,power,round:s?.round,boost:wantBoost})
  }catch(e){warn('Восстанавливаем связь…')}
  let fast=['race','count'].includes(s?.phase)
- setTimeout(poll,fast?(admin?300:100):s?.phase==='done'?900:450)
+ setTimeout(poll,fast?(admin?350:show?100:155):s?.phase==='done'?1100:600+Math.random()*110)
 }
 if(demo)preview()
 else{
