@@ -12,7 +12,7 @@ body.dense #sky{height:13vh}body.dense #road{height:87vh}body.dense h1{font-size
 <form id="login"><input type="password" placeholder="Ключ ведущего" required><button>Войти</button></form>
 <div id="panel" hidden><h2 id="status"></h2><button id="go">Дать старт</button> <button id="again">Реванш</button> <button id="reset">Новый состав</button><p id="tip"></p><div id="roster"></div></div></main>
 <main id="phone" hidden><form id="join"><small>ГОНКА НА ГОЛОСАХ</small><h2>Заводи мотор!</h2><p>Чем громче голос, тем быстрее машина. До финиша максимум 45 секунд.</p><input required maxlength="14" placeholder="Твоё имя" autocomplete="off"><button>Включить микрофон</button><p>Сначала 2 секунды тишины для замера шума. Голос остаётся на телефоне.</p></form>
-<div id="drive" hidden><small id="who"></small><canvas id="car"></canvas><div id="big"></div><div id="bar"><div id="fill"></div></div><p id="info"></p><button id="resume" hidden>Включить микрофон</button></div></main><div id="msg"></div>
+<div id="drive" hidden><small id="who"></small><canvas id="car"></canvas><div id="big"></div><div id="bar"><div id="fill"></div></div><small id="speed"></small><p id="info"></p><button id="resume" hidden>Включить микрофон</button></div></main><div id="msg"></div>
 <script>
 const $=id=>document.getElementById(id), mode=location.protocol==='file:'?'demo':location.pathname.split('/').filter(Boolean).pop(), show=['demo','screen'].includes(mode), admin=mode==='host', demo=mode==='demo'
 $(show?'screen':admin?'host':'phone').hidden=false
@@ -45,7 +45,8 @@ function vehicle(c,x,y,z,n,v,t){
  let k='#100e24',a=colors[n],r=(...b)=>rect(c,...b)
  r(0,12,39,2,'#0c0a23')
  if(v>.04){for(let i=0;i<4;i++)r(-2-(t/9+i*8)%30*v,7+i*2,6,1,a)
- r(-4-Math.floor(t/65)%4,9,10,3,'#ff4924');r(-3,10,7,1,'#ffdf45')}
+ let flame=Math.round(2+v*13)+Math.floor(t/65)%3
+ r(-flame,9,flame+2,3,v>.78?'#20bdff':'#ff4924');r(-flame*.65,10,flame*.65+2,1,v>.78?'#fff':'#ffdf45')}
  c.save();if(v&&t%170<70)c.translate(0,-1)
  r(2,6,34,7,k);r(0,8,39,4,k);r(9,3,18,4,k);r(12,1,12,3,k);r(25,4,4,3,k)
  r(12,1,12,1,a);r(10,4,7,2,'#5091bf');r(13,3,4,2,'#c7fdff');r(19,3,5,3,'#6ab6ea');r(22,4,4,2,'#ceffff')
@@ -118,16 +119,31 @@ function frame(t){
  }else if(!admin&&me){
  let [c,w,h]=surface('car');let z=Math.min(w/55,6)
  vehicle(c,w/2-19*z,12,z,me.color,done?0:power,t)
+ $('speed').textContent=done||!cal?'':'СКОРОСТЬ  '+Math.round(power*100)+'%'
  $('fill').style.clipPath='inset(0 '+(100-power*100)+'% 0 0)'
  $('resume').hidden=done||hot()||opening
  $('big').textContent=done?(s.winner===me.name?'Ты победил!':s.winner||'Нет победителя'):!hot()?'Микрофон':!cal?'Тишина…':wait?'Ты на старте':count?Math.max(1,sec):sec+' с'
- $('info').textContent=done?(s.winner?'Победитель • ':'')+s.reason:!hot()?'Включи микрофон, чтобы ехать':!cal?'Измеряем шум зала':wait?'Проверь шкалу голосом и жди старта. Не сворачивай страницу.':count?'Приготовься!':'Дистанция • '+Math.floor(me.x*100)+'%  /  Можно делать паузы'
+ $('info').textContent=done?(s.winner?'Победитель • ':'')+s.reason:!hot()?'Включи микрофон, чтобы ехать':!cal?'Измеряем шум зала':wait?'Проверь голос. Если шкала сразу на максимуме, отодвинь телефон. Жди старта.':count?'Приготовься!':'Дистанция • '+Math.floor(me.x*100)+'%  /  Можно делать паузы'
  }
 }
 let ctx,stream,an,buf,cal=false,opening=false,lockScreen,serial=0
 function hot(){let tr=stream?.getAudioTracks()[0];return !!(tr&&tr.readyState==='live'&&!tr.muted&&ctx.state==='running'&&!document.hidden)}
 function stop(){
  serial++;stream?.getTracks().forEach(x=>x.stop());stream=null;ctx?.close().catch(()=>{});ctx=null;cal=false;power=0;lockScreen?.release().catch(()=>{})
+}
+// RMS in dBFS. Ambient noise gates the input without setting its ceiling.
+const speeds=[[-70,0],[-40,.015],[-32,.06],[-26,.13],[-20,.26],[-16,.42],[-12,.63],[-8,.83],[-4,.96],[-1,1]]
+function speedFromDb(db,floor){
+ if(db<=floor)return 0
+ const gate=Math.min(1,(db-floor)/8)
+ for(let i=1;i<speeds.length;i++){
+  const [hi,b]=speeds[i]
+  if(db<=hi){
+   const [lo,a]=speeds[i-1]
+   return gate*(a+(b-a)*(db-lo)/(hi-lo))
+  }
+ }
+ return gate
 }
 async function mic(){
  if(opening)return
@@ -151,8 +167,10 @@ async function mic(){
  noise.push(db)
  if(noise.length>=40){noise.sort((a,b)=>a-b);floor=Math.min(-15,Math.max(-61,noise[28]+6));cal=true}
  }else{
- let amp=Math.max(0,Math.min(1,(db-floor)/Math.min(26,-3-floor)))
- power=power*.45+amp*.55
+ const amp=speedFromDb(db,floor)
+ // Fast attack. Smooth short gaps between syllables.
+ power+=(amp-power)*(amp>power ? .72 : .38)
+ if(power<.005)power=0
  }
  }else power=0
  setTimeout(sample,50)
