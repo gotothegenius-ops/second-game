@@ -38,4 +38,22 @@ class StartTest(unittest.TestCase):
         self.assertEqual(self.host(None,30100)['total'],49)
         self.r.request(dict(cmd='join',name='Новый'),False,30101)
         self.assertEqual(self.host('start',30102)['total'],49)
+    def test_big_grid(self):
+        for i in range(50,400):
+            self.tokens.append(self.r.request(dict(cmd='join',name=str(i)),False,0)['token'])
+        with self.assertRaises(ValueError):
+            self.r.request(dict(cmd='join',name='401'),False,100)
+        self.assertEqual(len({p['color'] for p in self.host(None,110)['players']}),400)
+        for i in range(400):self.mic(i,1000,i<320)
+        s=self.host('start',1100)
+        self.assertEqual((s['total'],s['skipped']),(320,80))
+        self.assertTrue(self.mic(322,1200)['standby'])
+        self.assertEqual(self.mic(319,4100)['lane'],319)
+        self.r.request(dict(cmd='mic',round=self.r.round,token=self.tokens[319],power=1,ready=True,boost=True),False,4200)
+        self.host('pause',4500)
+        self.host('resume',9500)
+        self.assertEqual(self.mic(319,9500)['players'][0]['turbo'],2700)
+        self.assertEqual(self.mic(319,9900)['rank'],1)
+        self.assertEqual(self.host('again',10000)['total'],400)
+
 if __name__=='__main__':unittest.main()

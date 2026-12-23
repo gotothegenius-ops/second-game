@@ -74,12 +74,49 @@ body:has(#tools.practice) #road{height:calc(100dvh - var(--horizon) - 38px)}
 #lobby.busy #names div{letter-spacing:-.03em}
 #size{font-size:clamp(14px,2vh,28px);padding:8px 14px}
 @media(min-width:801px){#panel article:first-child{position:sticky;top:10px}}
+#lobby{background:radial-gradient(ellipse at 30% 0%,#28145c,transparent 70%),#080916}
+#lobby #city{height:20%;width:100%;object-fit:fill;opacity:.72}
+#lobby #intro{top:5.2vh;left:4vw;transform:none}
+#lobby #intro .logo{font-size:min(5.2vw,8vh);text-shadow:0 .06em #442894;line-height:1.04}
+#lobby #intro .logo i{display:inline;font-size:1em;margin-left:.16em}
+#lobby #intro .mono{display:none}
+#lobby #invite{left:2.1vw;right:auto;top:24vh;width:30vw;padding:2vh 1vw;border-radius:1vh}
+#lobby #qr{width:min(27vw,50vh);margin-bottom:2vh}
+#lobby #grid{top:21%;height:78%;left:34%;width:65%;padding:0 1vw;border:0;background:transparent}
+#lobby #grid .flex{height:7vh;font-size:min(2.5vh,1.6vw)}
+#parking{width:100%;height:calc(100% - 11vh);display:block}
+#lobby #hint{margin:.5vh 0;font-size:min(1.3vw,2.1vh);color:#e5e4ff}
+#lobby #rules{letter-spacing:.05em}
+#arrived{position:absolute;right:3vw;top:4.2vh;text-align:right;font-size:min(2vw,3.8vh);text-shadow:1px 2px 6px black}
+#arrived b{display:block;color:var(--acid);font:900 italic min(3.4vw,6vh) Arial}
+#lobby #launch{height:43vh}
+#lobby #invite strong{font-size:min(2.5vw,4vh)}
+#lobby #invite p{font-size:min(1.4vw,2.4vh)}
+#size{font-size:min(2.8vh,1.8vw)}
+#podium .place{font-size:min(2vw,4vh)}
+#hud.mass #leader{font-size:min(1.52vw,3vh);max-width:51vw;white-space:normal;text-align:center;line-height:1.3}
+#hud.mass .logo{font-size:min(2.3vw,4vh)}
+#hud.mass #clock{font-size:min(3vw,5vh)}
+#who{display:block;line-height:1.45}
+@media(orientation:portrait){
+#lobby #intro .logo{font-size:6vw}
+#lobby #city{height:13%}
+#lobby #invite{width:94%;top:14%;left:3%;height:27%;padding:1vh;display:grid;grid-template-columns:45% 55%;align-items:center}
+#lobby #qr,#lobby #launch{grid-row:1/3;width:min(38vw,24vh);height:auto;margin:auto}
+#lobby #invite strong{font-size:4vw}#lobby #invite p{font-size:3vw}
+#lobby #grid{top:42%;height:57%;left:1%;width:98%}
+#lobby #grid .flex,#lobby #hint{font-size:2.8vw}
+#lobby #launch{height:23vh;gap:1vh}#size{font-size:3vw}
+}
+#lobby #hint{text-align:left;font-size:min(1.05vw,2vh)}
+#lobby #grid{height:76%}
+@media(orientation:portrait){#lobby #grid{height:55%}#lobby #hint{font-size:2.5vw}}
 </style>
 <section id="screen" hidden>
-<div id="lobby"><canvas id="city" width="800" height="350"></canvas>
+<div id="lobby"><canvas id="city" width="800" height="100"></canvas><div id="arrived">НА ПАРКОВКЕ<b id="parkCount">0 / 400</b></div>
 <div id="intro"><div class="mono">/// ГОНКИ НА ГОЛОСАХ</div><div class="logo">SCREAM<i>DRIVE</i></div></div>
-<div id="invite"><div id="launch" hidden><select id="size" aria-label="Число машин"><option value="50">50 машин</option><option value="40">40 машин</option><option value="20">20 машин</option><option value="10">10 машин</option></select><button class="primary" id="startDemo">СТАРТ</button></div><img id="qr" alt="QR для входа в гонку"><strong>Сканируй и играй</strong><p>Введи имя и включи микрофон</p></div>
-<div id="grid"><div class="flex spread"><strong id="total"></strong><small id="rules"></small></div><div id="names"></div><div id="hint">Чем громче голос, тем быстрее машина. <i>BOOST ×2</i> на 3 секунды!</div></div></div>
+<div id="invite"><div id="launch" hidden><select id="size" aria-label="Число машин"><option value="400">400 машин</option><option value="300">300 машин</option><option value="100">100 машин</option><option value="50">50 машин</option><option value="40">40 машин</option><option value="20">20 машин</option><option value="10">10 машин</option></select><button class="primary" id="startDemo">СТАРТ</button></div><img id="qr" alt="QR для входа в гонку"><strong>Сканируй и играй</strong><p>Введи имя и включи микрофон</p></div>
+<div id="grid"><div class="flex spread"><strong id="total"></strong><small id="rules"></small></div><canvas id="parking"></canvas><div id="hint">Громче голос — быстрее машина. <i>BOOST ×2</i> на 3 с</div></div></div>
 <div id="hud" class="flex spread" hidden><canvas id="skyline" height="100"></canvas><div class="logo">SCREAM<i>DRIVE</i></div><span id="leader"></span><span id="clock"></span></div>
 <canvas id="road" hidden></canvas><div id="banner" hidden></div><canvas id="confetti" hidden></canvas>
 <div id="tools" class="active"><button id="demoBoost" hidden>BOOST ×2</button> <button id="demo" hidden>Повторить демо</button> <button id="sound">Включить звук</button> <button id="full">На весь экран</button></div></section>
@@ -99,41 +136,7 @@ const colors=['#ff4161','#25e6ff','#ffd534','#8cf23e','#cc83ff','#ff823c','#f055
 for(let i=20;i<50;i++)colors.push('#'+['c5ff30','ff5e98','59e8ff','ffc652','9b99ff','ff704b','54ffd4','f271ff','faff9d','95f188','79bdff','ffd995','ff4984','d8aaff','81fff7'][(i-20)%15])
 let s,stamp=0,positions={},token='',key='',power=0,me
 function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))}
-let backdrop
-function city(t){
- const c=$('city').getContext('2d')
- if(!backdrop){
- backdrop=document.createElement('canvas');backdrop.width=800;backdrop.height=350
- let b=backdrop.getContext('2d'),g=b.createLinearGradient(0,0,0,290),r=(...args)=>rect(b,...args)
- ;['#070818','#170f44','#5123a0','#ec418e','#181434'].forEach((a,i)=>g.addColorStop(i/4,a));r(0,0,800,350,g)
- let seed=547,rand=()=>((seed=seed*16807%2147483647)/2147483647)
- for(let i=0;i<320;i++)r(rand()*800,rand()*155,1,1,'#eeeaff88')
- for(let j=-64;j<=64;j++){let w=Math.sqrt(4096-j*j);if(j<0||j%7<5)r(410-w,119+j,2*w,1,'hsl('+(337-j*.48)+' 100% '+(68-j*.27)+'%)')}
- for(let k=0;k<3;k++){
- for(let x=0;x<800;){
- let w=10+Math.floor(rand()*26),h=10+Math.floor(rand()*68)+(2-k)*21,y=264-h
- let ink=['#602392','#321869','#110f30'][k]
- r(x,y,w,h,ink);r(x+3,y-4,w*.48,5,ink);r(x,y,1,h,'#fa56d966')
- if(rand()>.55){r(x+4,y-22,1,22,ink);r(x+4,y-22,2,2,'#ff4979')}
- for(let a=3;a<w-2;a+=4)for(let l=y+3;l<264;l+=6)if(rand()>.64)r(x+a,l,2,2,rand()>.5?'#22dfffa0':'#ff9bb588')
- if(k===2&&x>330&&rand()>.55)r(x+w-4,y,2,h*.6,'#12f9f0')
- x+=w+1}
- }
- for(let x of [25,480,725]){
- r(x,130,19,128,'#0c0b27');r(x+6,115,8,15,'#0c0b27');r(x+9,82,2,34,'#0c0b27');r(x+9,81,2,3,'#ff356c')
- for(let j=0;j<20;j++)r(x+3,132+j*5,13,2,j%4?'#26478b':'#44dbff')
- }
- r(0,260,800,90,'#0a0a1c');r(0,261,800,2,'#ed3ae6');r(0,267,800,2,'#38ebff')
- for(let y=274;y<350;y+=3)r(0,y,800,1,'#202044')
- for(let i=0;i<120;i++)r(rand()*800,276+rand()*74,rand()*40,1,'#7e59cb44')
- }
- c.drawImage(backdrop,0,0)
- for(let x=0;x<920;x+=90){rect(c,x-t/6%90,333,52,3,'#9b95d1');rect(c,x-t/12%90,252,31,2,'#fdfdff')}
- let x=178+15*Math.sin(t/980)
- for(let i=0;i<12;i++)rect(c,x-100-(i*17+t/4)%115,285+i*4,120,1,i%2?'#03ceff':'#8c38ff')
- rect(c,x+156,290,78,2,'#d7ffff');rect(c,x+155,294,100,1,'#44e8ff')
- vehicle(c,x,237,5.6,3,1.5,t,true)
-}
+for(let i=50;i<400;i++)colors.push(colors[i%50])
 function vehicle(c,x,y,z,n,v,t,boost=false){
  c.save();c.translate(Math.round(x),Math.round(y));c.scale(z,z)
  let k='#100e24',a=colors[n],r=(...b)=>rect(c,...b)
@@ -202,9 +205,9 @@ function skyline(){
  }
  return layers
 }
-function panorama(){
+function panorama(canvas=$('skyline')){
  tiles??=skyline()
- const canvas=$('skyline'),ctx=canvas.getContext('2d')
+ const ctx=canvas.getContext('2d')
  let width=Math.min(2600,Math.max(500,Math.round(canvas.clientWidth*100/Math.max(1,canvas.clientHeight))))
  if(width!==canvas.width)canvas.width=width
  for(let i=0;i<4;i++){
@@ -212,14 +215,101 @@ function panorama(){
   for(;x<width;x+=960)ctx.drawImage(tiles[i],x,0)
  }
 }
-const columnCount=n=>n<=14?1:n<=32?2:3
+const numberOf=p=>String(p.color+1).padStart(3,'0')
+const sprites=new Map()
+function miniature(c,p,x,y,z){
+ let key=p.color%50
+ if(!sprites.has(key)){
+  const img=document.createElement('canvas')
+  img.width=78;img.height=30
+  vehicle(img.getContext('2d'),0,0,2,key,0,0)
+  sprites.set(key,img)
+ }
+ c.drawImage(sprites.get(key),Math.round(x),Math.round(y),Math.round(39*z),Math.round(15*z))
+}
+let lastPark=-Infinity,arrivals=new Map()
+function parking(t){
+ if(t-lastPark<65)return
+ lastPark=t
+ const [c,w,h]=surface('parking')
+ if(!w||!h)return
+ c.imageSmoothingEnabled=false
+ const cars=s.players,n=cars.length
+ const cap=[8,18,32,50,80,120,160,200,250,300,350,400].find(k=>k>=n)||400
+ const cols=Math.max(2,Math.ceil(Math.sqrt(cap*w/h/1.76))),rows=Math.ceil(cap/cols)
+ const W=w/cols,H=h/rows,z=Math.min(W/50,H/28),font=Math.min(H*.31,W*.25,24)
+ c.textAlign='center';c.font='bold '+font+'px Arial'
+ for(let i=0;i<cols*rows;i++){
+  const p=cars[i],x=i%cols*W,y=Math.floor(i/cols)*H
+  rect(c,x+1,y+1,W-3,H-3,i%2?'#151831':'#12152a')
+  rect(c,x+1,y+H-2,W-3,1,'#43466a')
+  rect(c,x+1,y+H*.57,1,H*.4,'#43466a')
+  rect(c,x+W-3,y+H*.57,1,H*.4,'#43466a')
+  if(!p)continue
+  if(!arrivals.has(p.id))arrivals.set(p.id,t)
+  const age=t-arrivals.get(p.id),on=p.ready
+  const dx=Math.max(0,1-age/430)**2*W*.25
+  const px=x+(W-39*z)/2-dx,py=y+H*.58-z*7
+  if(age<950)rect(c,x+1,y+1,W-3,H-3,'rgba(153,104,255,'+.45*(1-age/950)+')')
+  c.globalAlpha=on?1:.45
+  if(on){
+   rect(c,px+37*z,py+8*z,Math.min(W*.09,5*z),2*z,'#fffebe')
+   rect(c,px-2*z,py+8*z,3*z,2*z,'#ff315b')
+   rect(c,px+2*z,py+15*z,35*z,Math.max(1,z),colors[p.color]+'70')
+  }
+  if(z>2)vehicle(c,px,py,z,p.color,0,t)
+  else miniature(c,p,px,py,z)
+  c.globalAlpha=1
+  c.fillStyle=on?'#f7f8ff':'#ffb35b'
+  c.fillText(n<=80?p.name:numberOf(p),x+W/2,y+H*.315,W*.92)
+  if(on&&Math.sin(t/370+i*5)>.15){
+   const drift=(t/520+i)%1
+   rect(c,px-5*z*drift,py+(10-4*drift)*z,z*1.6,z*1.6,'#a4d5ff80')
+  }
+ }
+ if(!n){
+  rect(c,0,h*.38,w,h*.24,'#0b0c1bf2')
+  c.font='900 italic '+Math.min(w*.05,h*.08)+'px Arial';c.fillStyle='#d0ff2e'
+  c.fillText('ЖДЁМ ГОНЩИКОВ',w/2,h*.525)
+ }
+}
+function massTrack(c,w,h,cars,dt,run){
+ const cols=columnCount(cars.length),rows=Math.ceil(cars.length/cols)
+ const W=w/cols,H=h/rows,z=Math.min(H*.053,W/122)
+ const tag=Math.min(H*.66,W*.115),start=tag*2+5,finish=W-Math.max(6,W*.05)
+ c.imageSmoothingEnabled=false;c.font='bold '+tag+'px monospace';c.textAlign='left'
+ rect(c,0,0,w,h,'#090d1c')
+ let index=0
+ for(let col=0;col<cols;col++){
+  const base=W*col
+  for(let row=0;row<laneCount(cars.length,cols,col);row++){
+   const p=cars[index++],y=H*row,boost=p.turbo>0
+   rect(c,base,y,W-3,H-1,boost?'#124a65':row%2?'#1a1b37':'#11142c')
+   const step=W/4
+   for(let j=-(travel*.16)%step;j<finish;j+=step){
+    if(j>=start)rect(c,base+j,y+H-2,Math.min(step*.38,finish-j),1,'#494c71')
+   }
+   const goal=start+p.x*(finish-start-z*39)
+   const x=positions[p.id]=run?goal+((positions[p.id]??goal)-goal)*Math.exp(-dt/70):goal
+   const color=boost?'#5ef5ff':colors[p.color]
+   rect(c,base+start,y+H*.62,Math.max(0,x-start),Math.max(1,H*.1),color+'88')
+   c.fillStyle=boost?'#66ffff':'#e5e6ff'
+   c.fillText(numberOf(p),base+1,y+H*.73,start-3)
+   miniature(c,p,base+x,y+(H-z*15)/2,z)
+   if(boost&&p.v>0)rect(c,base+Math.max(start,x-13*z),y+H*.56,Math.min(13*z,x-start),H*.21,'#baffff')
+  }
+  const u=Math.max(2,Math.floor((W-finish-2)/2))
+  for(let j=0;j<h;j+=u)rect(c,base+finish+((j/u)%2)*u,j,u,u,'#d7dcff')
+ }
+}
+const columnCount=n=>n<=14?1:n<=32?2:n<=50?3:Math.ceil(Math.sqrt(n/4))
 const laneCount=(n,cols,col)=>Math.floor(n/cols)+(col<n%cols?1:0)
 function locationHint(n,index){
  if(!n||index==null)return ''
  const cols=columnCount(n)
  for(let col=0;col<cols;col++){
   const count=laneCount(n,cols,col)
-  if(index<count)return ' · '+(cols>1?'Колонка '+(col+1)+' · ':'')+'№ '+(index+1)
+  if(index<count)return ' · '+(cols>1?'Колонка '+(col+1)+' · ':'')+'Ряд '+(index+1)
   index-=count
  }
  return ''
@@ -236,6 +326,7 @@ function track(t){
  roadSpeed+=((run?max:0)-roadSpeed)*(1-Math.exp(-dt/180))
  if(run)travel+=dt*(.09+.38*roadSpeed)
  panorama()
+ if(n>50){massTrack(c,w,h,cars,dt,run);return}
  const cols=columnCount(n),rows=Math.max(4,Math.ceil(n/cols)),H=h/rows,W=w/cols
  const z=Math.min(H*.035,W/120),font=Math.min(H*.404,W*.049,w*.023)
  const step=Math.max(28,Math.round(W/12)),line=Math.max(1,H*.018)
@@ -371,9 +462,18 @@ if(show){
  onkeydown=e=>{if(!e.metaKey&&!e.ctrlKey&&e.code==='KeyF')full()}
  for(let event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>$('full').textContent=document.fullscreenElement||document.webkitFullscreenElement?'Свернуть':'На весь экран')
 }
+function demoCars(){
+ const names='Даня Эми Юля Саша Макс Настя Миша Лена Вика Костя Ваня Ева Катя Антон Лёша Соня Артём Аня Дима Алёна Глеб Маша Кирилл Руслан Рома Лиза Валера Слава Милана Боря Яна Кира Паша Злата Денис Даша Женя Лев Олег Серёжа Вася Полина Егор Ксюша Вова Илья Ника Тимур Марк Мила'.split(' ')
+ return Array.from({length:Number($('size').value)},(_,i)=>({name:names[i%names.length]+(i>=names.length?' '+(Math.floor(i/names.length)+1):''),id:i,color:i,x:0,v:0,ready:true,at:i?1800+(i*7493)%28700:Infinity}))
+}
 function preview(){
+ arrivals.clear()
+ $('tools').classList.remove('practice')
+ $('demoBoost').hidden=$('demo').hidden=true
+ $('size').onchange=preview
+ $('parkCount').textContent=$('size').value+' / 400'
  began=null
- s={phase:'wait',players:[],duration:45000}
+ s={phase:'wait',players:demoCars(),duration:45000}
  $('launch').hidden=false;$('qr').hidden=true
  $('invite').querySelector(':scope > strong').textContent='Ты за рулём'
  $('invite').querySelector('p').textContent='Голос имитируется. Нажми BOOST в гонке.'
@@ -388,17 +488,17 @@ $('demoBoost').onclick=practice
 if(demo)addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(s.phase==='race')practice();else if(s.phase!=='count')runDemo()}})
 function runDemo(){
  began=performance.now()+3000
- s={phase:'count',round:began,players:'Даня Эми Юля Саша Макс Настя Миша Лена Вика Костя Ваня Ева Катя Антон Лёша Соня Артём Аня Дима Алёна Глеб Маша Кирилл Руслан Рома Лиза Валера Слава Милана Боря Яна Кира Паша Злата Денис Даша Женя Лев Олег Серёжа Вася Полина Егор Ксюша Вова Илья Ника Тимур Марк Мила'.split(' ').slice(0,Number($('size').value)).map((name,i)=>({name,id:i,color:i,x:0,v:0,at:i?1800+(i*7493)%28700:Infinity}))}
+ s={phase:'count',round:began,players:demoCars()}
  positions={};$('demo').hidden=false
 }
-$('demo').onclick=runDemo
+$('demo').onclick=preview;$('demo').textContent='Парковка'
 function simulate(t){
  let d=t-began
  if(!began||s.phase==='done')return
  s.phase=d<0?'count':'race';s.ms=d<0?-d:45000-d
  if(d<=0)return
  function position(p,ms){
-  const area=u=>(p.id ? .59+.005*p.id:.85)*u+172.2*(Math.cos(p.id*2)-Math.cos(u/1230+p.id*2))
+  const area=u=>(p.id ? .58+.26*((p.id*137)%400)/400:.85)*u+172.2*(Math.cos(p.id*2)-Math.cos(u/1230+p.id*2))
   if(!isFinite(p.at))return area(ms)/32400
   return (area(ms)+area(Math.max(p.at,Math.min(p.at+3000,ms)))-area(p.at))/32400
  }
@@ -412,7 +512,7 @@ function simulate(t){
   d=hi
  }
  for(let p of s.players){
- p.v=(p.id ? .59+.005*p.id : .85)+.14*Math.sin(d/1230+p.id*2)
+ p.v=(p.id ? .58+.26*((p.id*137)%400)/400 : .85)+.14*Math.sin(d/1230+p.id*2)
  p.turbo=d>=p.at?Math.max(0,p.at+3000-d):0
  p.x=Math.min(1,position(p,d))
  }
@@ -437,7 +537,7 @@ function auditorium(t,sec,wait,count,paused,done){
  }
  }
  $('screen').classList.toggle('crowd',s.players.length>12)
- if(wait){city(t);return}
+ if(wait){panorama($('city'));parking(t);return}
  if(demo){
   const you=s.players[0]
   $('tools').classList.toggle('practice',!done)
@@ -449,6 +549,8 @@ function auditorium(t,sec,wait,count,paused,done){
  if(!paused&&boosts.some(p=>!activeBoost.has(p.id))&&t-lastBoostSound>420){lastBoostSound=t;tone(110,1800,.5,0,'triangle')}
  activeBoost=new Set(boosts.map(p=>p.id))
  $('leader').textContent=done?s.winner:count?'На старт!':paused?'Пауза':cars[0]?.x?'Лидер · '+cars[0].name:'Поехали!'
+ $('hud').classList.toggle('mass',cars.length>50)
+ if(cars.length>50&&s.phase==='race')$('leader').textContent=cars.slice(0,3).map((p,i)=>(i+1)+'. №'+numberOf(p)+' '+p.name).join('   ')
  $('clock').textContent=done?(s.ms/1000).toFixed(2)+' с':count?'СТАРТ':sec+' с'
  track(t);if(done&&s.winner)celebrate(t)
 }
@@ -469,7 +571,7 @@ function frame(t){
  $('boost').disabled=!running||s.phase!=='race'||me.used||wantBoost
  $('boost').classList.toggle('burning',left>0)
  $('boost').textContent=left?'×2  •  '+(left/1000).toFixed(1)+' с':me.used?'BOOST ИСПОЛЬЗОВАН':wantBoost?'BOOST…':'BOOST ×2'
- $('speed').textContent=done||!cal?'':'СКОРОСТЬ  '+Math.round(v*100)+'%'
+ $('speed').textContent=(s.rank?s.rank+' / '+s.total+'  ':'')+(done||!cal?'':'СКОРОСТЬ  '+Math.round(v*100)+'%')
  $('fill').style.clipPath='inset(0 '+(100-Math.min(1,v)*100)+'% 0 0)'
  $('resume').hidden=done||hot()||opening
  $('big').textContent=done?(s.winner===me.name?'Ты победил!':s.winner||'Нет победителя'):paused?'Пауза':!hot()?'Микрофон':!cal?'Тишина…':wait?(me.ready?'Ты на старте':'Подключаемся…'):count?Math.max(1,sec):sec+' с'
@@ -479,21 +581,41 @@ let sig='',seq=0,applied=0,acting=false,editing=false,logged=false
 function locked(){
  logged=false;$('panel').hidden=true;$('login').hidden=false;$('logout').hidden=true
 }
-async function api(data){
- let n=++seq,ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),4000)
+// One mic request in flight per phone. Fall back to the same API when WSS is unavailable.
+let socket,retryAt=0
+function micPacket(data){
+ return new Promise((resolve,reject)=>{
+  const ws=socket?.readyState===1?socket:(socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/krik/mic'))
+  const timer=setTimeout(failed,1600)
+  function detach(){clearTimeout(timer);ws.onclose=ws.onerror=ws.onopen=ws.onmessage=null}
+  function failed(){detach();ws.close();reject(Error('offline'))}
+  function send(){try{ws.send(JSON.stringify(data))}catch{failed()}}
+  ws.onmessage=e=>{try{const reply=JSON.parse(e.data);detach();resolve(reply)}catch{failed()}}
+  ws.onerror=ws.onclose=failed
+  if(ws.readyState===1)send();else ws.onopen=send
+ })
+}
+async function transmit(data){
+ if(data.cmd==='mic'&&Date.now()>retryAt){
+  try{return [await micPacket(data),200]}catch{retryAt=Date.now()+20000+Math.random()*8000}
+ }
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),4000)
  try{
- let r=await fetch('./api',{method:'POST',headers:{'Content-Type':'application/json',...(admin?{'X-Drive':'1'}:{}),...(data.op==='login'?{'X-Host-Key':$('pass').value.trim()}:{})},body:JSON.stringify(data),signal:ctrl.signal})
- let a=await r.json()
+  let r=await fetch('./api',{method:'POST',headers:{'Content-Type':'application/json',...(admin?{'X-Drive':'1'}:{}),...(data.op==='login'?{'X-Host-Key':$('pass').value.trim()}:{})},body:JSON.stringify(data),signal:ctrl.signal})
+  return [await r.json(),r.status]
+ }finally{clearTimeout(timer)}
+}
+async function api(data){
+ const n=++seq,[a,status]=await transmit(data)
  if(n<applied)return
- if(r.status===403){locked();if(!data.op)return}
+ if(status===403){locked();if(!data.op)return}
  if(a.error)throw Error(a.error)
  applied=n
  if(data.op==='logout'){locked();return}
- if(a.round!==s?.round){positions={};wantBoost=false}
+ if(a.round!==s?.round){positions={};wantBoost=false;arrivals.clear()}
  s=a;stamp=performance.now()
  if(a.token){token=a.token;try{localStorage.krikToken=token}catch{}}
  update()
- }finally{clearTimeout(timer)}
 }
 function gainText(){let g=Number($('gain').value);$('gainval').textContent=(g>0?'+':'')+g+' дБ'}
 function update(){
@@ -503,7 +625,7 @@ function update(){
  $('go').disabled=(wait&&!num)||s.phase==='count'
  $('go').textContent=wait?(num?'Старт • '+num+' из '+cars.length:'Ждём первого участника'):done?'Реванш':paused?'Продолжить':s.phase==='count'?'Стартуем…':'Пауза'
  $('again').hidden=wait||done;$('again').textContent='Отменить заезд'
- $('ready').textContent=wait?num+' / '+cars.length:cars.length+' / 50'
+ $('ready').textContent=wait?num+' / '+cars.length:cars.length+' / 400'
  $('empty').hidden=!!cars.length
  $('status').textContent=wait?'Готовы '+num+' из '+cars.length:done?'Финиш • '+(s.winner||'без победителя'):(paused?'Пауза • ':s.phase==='count'?'Старт через ':'Осталось ')+Math.ceil(s.ms/1000)+' с'
  $('tip').textContent=wait?(num?'Можно стартовать сразу. Поедут все, кто готов.'+(cars.length>num?' Пропустят заезд: '+(cars.length-num)+'.':''):'Для старта достаточно одного готового микрофона.'):done?'Для реванша участникам нужно снова включить микрофон.':(s.skipped?'Пропустили старт: '+s.skipped+'. На реванше они смогут вернуться.':'Чувствительность меняется сразу у всех.')
@@ -511,9 +633,9 @@ function update(){
  $('duration').disabled=!wait
  }else if(show){
  $('total').textContent=cars.length?'Готовы  '+num+' / '+cars.length:'Регистрация открыта'
- $('lobby').classList.toggle('busy',cars.length>20)
- $('rules').textContent='До 50 игроков  ///  '+s.duration/1000+' с'
- $('hint').hidden=!!cars.length
+ $('parkCount').textContent=cars.length+' / 400'
+ $('rules').textContent='Яркие машины готовы  ///  '+s.duration/1000+' с'
+ return
  }else{
  $('standby').hidden=!s.standby
  if(s.standby){
@@ -523,14 +645,14 @@ function update(){
   return
  }
  me=cars.find(p=>p.id===s.me)
- if(!me||done){if(stream||opening)stop();if(!me){token='';try{localStorage.removeItem('krikToken')}catch{}}}
+ if(!me||done){if(stream||opening)stop();if(!me){socket?.close();token='';try{localStorage.removeItem('krikToken')}catch{}}}
  if(!me||me.used||s.phase!=='race')wantBoost=false
  $('join').hidden=!!me;$('drive').hidden=!me
- if(me){$('who').textContent=me.name+locationHint(s.total,s.lane);$('who').style.color=colors[me.color]}
+ if(me){$('who').textContent='№ '+numberOf(me)+' · '+me.name+(!wait?locationHint(s.total,s.lane):'');$('who').style.color=colors[me.color]}
  return
  }
- let html=(admin&&!wait?sorted():cars).map(p=>'<div><b style="color:'+colors[p.color]+'">▰ </b>'+p.name+' '+(wait?(p.ready?'<i>✓</i>':'…'):'<span>'+(p.turbo?'×2  ':'')+Math.floor(p.x*100)+'%</span>')+(admin&&wait?'<button data-id="'+p.id+'">×</button>':'')+'</div>').join('')
- if(sig!==html){sig=html;$(admin?'roster':'names').innerHTML=html}
+ let html=(admin&&!wait?sorted():cars).map(p=>'<div><b style="color:'+colors[p.color]+'">№'+numberOf(p)+' </b>'+p.name+' '+(wait?(p.ready?'<i>✓</i>':'…'):'<span>'+(p.turbo?'×2  ':'')+Math.floor(p.x*100)+'%</span>')+(admin&&wait?'<button data-id="'+p.id+'">×</button>':'')+'</div>').join('')
+ if(sig!==html){sig=html;$('roster').innerHTML=html}
 }
 async function host(op,id){
  if(acting)return
@@ -563,7 +685,7 @@ async function poll(){
  else if(token)await api({cmd:'mic',token,ready:hot()&&cal,power,round:s?.round,boost:wantBoost})
  }catch(e){warn('Восстанавливаем связь…')}
  let fast=['race','count'].includes(s?.phase)
- setTimeout(poll,s?.standby?1200:fast?(admin?350:show?100:155):s?.phase==='done'?1100:600+Math.random()*110)
+ setTimeout(poll,s?.standby?1200:fast?(admin?500:show?120:Date.now()<retryAt?330:190):s?.phase==='done'?1100:show?350:admin?550:940+Math.random()*180)
 }
 if(demo)preview()
 else{
