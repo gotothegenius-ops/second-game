@@ -111,6 +111,11 @@ body:has(#tools.practice) #road{height:calc(100dvh - var(--horizon) - 38px)}
 #lobby #hint{text-align:left;font-size:min(1.05vw,2vh)}
 #lobby #grid{height:76%}
 @media(orientation:portrait){#lobby #grid{height:55%}#lobby #hint{font-size:2.5vw}}
+#place{display:flex;align-items:center;justify-content:center;gap:3vw;background:#161831;border:1px solid #383d61;border-radius:12px;padding:1svh 0;margin-top:1.4svh;font:900 clamp(14px,4vw,20px) Arial;font-variant-numeric:tabular-nums}
+#place b{color:var(--acid);font:1000 italic clamp(30px,5.6svh,54px) Arial}
+#place span{color:var(--cyan)}
+#drive:has(#place:not([hidden])) #car{height:11svh}
+@media(max-height:700px){#phone{padding:2svh 0}#drive{margin-top:2svh}#info{font-size:14px}}
 </style>
 <section id="screen" hidden>
 <div id="lobby"><canvas id="city" width="800" height="100"></canvas><div id="arrived">НА ПАРКОВКЕ<b id="parkCount">0 / 400</b></div>
@@ -128,7 +133,7 @@ body:has(#tools.practice) #road{height:calc(100dvh - var(--horizon) - 38px)}
 <hr style="border:1px solid #28283b;margin:24px 0"><div class="flex"><button id="again">Реванш</button><button id="reset">Новый состав</button></div><p>Перетащи окно зала на проектор и нажми «На весь экран» или клавишу F. Звук включается в этом окне.</p></article>
 <article><div class="flex spread"><small>Гонщики</small><span id="ready"></span></div><p id="empty">Открой экран зала, чтобы показать гостям QR-код.</p><div id="roster"></div></article></div></main>
 <main id="phone" hidden><div class="logo">SCREAM<i>DRIVE</i></div><form id="join"><small>Гонки на голосах</small><h2>Заводи мотор!</h2><p>Голос набирает скорость. Кнопка BOOST удваивает её на 3 секунды один раз за гонку.</p><input required maxlength="14" placeholder="Твоё имя" autocomplete="off"><button class="primary">Включить микрофон</button><p>Первые 2 секунды помолчи для замера шума. Голос остаётся на телефоне.</p></form>
-<article id="standby" hidden><small>Заезд уже начался</small><h2>Ждём следующего старта</h2><p>К моменту старта телефон не подтвердил готовность. Оставь страницу открытой. Когда ведущий откроет регистрацию, снова включи микрофон.</p></article><div id="drive" hidden><small id="who"></small><canvas id="car"></canvas><div id="big"></div><div id="bar"><div id="fill"></div></div><small id="speed"></small><button class="primary" id="boost" disabled>BOOST ×2</button><p id="info"></p><button id="resume" hidden>Включить микрофон</button></div></main><div id="msg" role="status"></div>
+<article id="standby" hidden><small>Заезд уже начался</small><h2>Ждём следующего старта</h2><p>К моменту старта телефон не подтвердил готовность. Оставь страницу открытой. Когда ведущий откроет регистрацию, снова включи микрофон.</p></article><div id="drive" hidden><small id="who"></small><div id="place" hidden><span id="placeLabel"></span><b id="position"></b><div id="fieldSize"></div></div><canvas id="car"></canvas><div id="big"></div><div id="bar"><div id="fill"></div></div><small id="speed"></small><button class="primary" id="boost" disabled>BOOST ×2</button><p id="info"></p><button id="resume" hidden>Включить микрофон</button></div></main><div id="msg" role="status"></div>
 <script>
 const $=id=>document.getElementById(id), mode=location.protocol==='file:'?'demo':location.pathname.split('/').filter(Boolean).pop(), show=['demo','screen'].includes(mode), admin=mode==='host', demo=mode==='demo'
 $(show?'screen':admin?'host':'phone').hidden=false
@@ -571,7 +576,7 @@ function frame(t){
  $('boost').disabled=!running||s.phase!=='race'||me.used||wantBoost
  $('boost').classList.toggle('burning',left>0)
  $('boost').textContent=left?'×2  •  '+(left/1000).toFixed(1)+' с':me.used?'BOOST ИСПОЛЬЗОВАН':wantBoost?'BOOST…':'BOOST ×2'
- $('speed').textContent=(s.rank?s.rank+' / '+s.total+'  ':'')+(done||!cal?'':'СКОРОСТЬ  '+Math.round(v*100)+'%')
+ $('speed').textContent=(done||!cal?'':'СКОРОСТЬ  '+Math.round(v*100)+'%')
  $('fill').style.clipPath='inset(0 '+(100-Math.min(1,v)*100)+'% 0 0)'
  $('resume').hidden=done||hot()||opening
  $('big').textContent=done?(s.winner===me.name?'Ты победил!':s.winner||'Нет победителя'):paused?'Пауза':!hot()?'Микрофон':!cal?'Тишина…':wait?(me.ready?'Ты на старте':'Подключаемся…'):count?Math.max(1,sec):sec+' с'
@@ -645,6 +650,10 @@ function update(){
   return
  }
  me=cars.find(p=>p.id===s.me)
+ $('place').hidden=wait||!me
+ $('placeLabel').textContent=done?'ИТОГОВОЕ МЕСТО':'МОЁ МЕСТО'
+ $('position').textContent=s.rank||'—'
+ $('fieldSize').textContent='из '+s.total
  if(!me||done){if(stream||opening)stop();if(!me){socket?.close();token='';try{localStorage.removeItem('krikToken')}catch{}}}
  if(!me||me.used||s.phase!=='race')wantBoost=false
  $('join').hidden=!!me;$('drive').hidden=!me

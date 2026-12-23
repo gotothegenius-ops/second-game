@@ -56,4 +56,16 @@ class StartTest(unittest.TestCase):
         self.assertEqual(self.mic(319,9900)['rank'],1)
         self.assertEqual(self.host('again',10000)['total'],400)
 
+    def test_phone_rank(self):
+        for i in range(3):self.mic(i,1000)
+        self.host('start',1100)
+        for i in (0,1):self.mic(i,4100)
+        self.assertEqual([self.mic(i,4500,False)['rank'] for i in range(3)],[1,1,3])
+        self.mic(2,4500)
+        self.assertEqual(self.mic(2,5100)['rank'],1)
+        self.assertEqual(self.mic(0,5110)['rank'],2)
+        self.assertEqual(self.mic(2,51000)['rank'],1)
+        self.host('again',52000)
+        self.assertEqual(self.mic(2,52001)['rank'],0)
+
 if __name__=='__main__':unittest.main()

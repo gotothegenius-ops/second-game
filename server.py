@@ -191,9 +191,10 @@ class Race:
         if self.phase=='done' or t>=self.rank_time+300:
             self.rank_time=t
             previous=None
-            for i,q in enumerate(sorted(cars,key=lambda q:-q['x']),1):
+            cars.sort(key=lambda q:-q['x'])
+            for i,q in enumerate(cars,1):
                 if q['x']!=previous:place=i
-                q['rank']=place if q['x'] else 0
+                q['rank']=place if cars[0]['x'] else 0
                 previous=q['x']
     def request(self,d,auth,t):
         cmd=d.get('cmd')
