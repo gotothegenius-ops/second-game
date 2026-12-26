@@ -63,9 +63,13 @@ class StartTest(unittest.TestCase):
         self.assertEqual([self.mic(i,4500,False)['rank'] for i in range(3)],[1,1,3])
         self.mic(2,4500)
         self.assertEqual(self.mic(2,5100)['rank'],1)
-        self.assertEqual(self.mic(0,5110)['rank'],2)
+        self.assertEqual(self.mic(0,5110,False)['rank'],2)
         self.assertEqual(self.mic(2,51000)['rank'],1)
+        board=self.mic(0,51100)['standings']
+        self.assertEqual([(r,n) for r,n,_,_ in board],[(1,'2'),(2,'0'),(2,'1')])
+        self.assertIsNone(self.r.request(dict(cmd='mic',token=self.tokens[0],resultsRound=self.r.round),False,51200)['standings'])
         self.host('again',52000)
+        self.assertIsNone(self.mic(0,52000)['standings'])
         self.assertEqual(self.mic(2,52001)['rank'],0)
 
 if __name__=='__main__':unittest.main()

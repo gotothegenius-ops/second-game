@@ -149,6 +149,7 @@ class Race:
     def reset(self):
         self.phase='wait'
         self.round=secrets.token_hex(8)
+        self.standings=None
         self.winner=self.reason=''
         self.start=self.end=self.last_sweep=self.rank_time=0
         self.next_finish=math.inf
@@ -196,6 +197,8 @@ class Race:
                 if q['x']!=previous:place=i
                 q['rank']=place if cars[0]['x'] else 0
                 previous=q['x']
+            if self.phase=='done':
+                self.standings=[[q['rank'],q['name'],int(q['x']*1000),q['color']] for q in cars]
     def request(self,d,auth,t):
         cmd=d.get('cmd')
         token=str(d.get('token',''))
@@ -269,7 +272,8 @@ class Race:
         ms={'wait':0,'count':self.start-t,'race':self.start+self.duration-t,'pause':self.start+self.duration-getattr(self,'paused',0),'done':self.end-self.start}[self.phase]
         clock=self.paused if self.phase=='pause' else t
         cars=[dict(used=bool(q['boost']),turbo=max(0,q['boost']-clock) if self.phase in ('race','pause') else 0,id=q['id'],name=q['name'],color=q['color'],ready=ready(q),x=round(q['x'],6),v=round(q['v'],3) if self.phase=='race' and t-q['seen']<750 else 0) for q in (([p] if p else []) if cmd in ('mic','join') else self.players.values())]
-        return dict(skipped=len(self.bench),total=len(self.players),lane=p['lane'] if p and self.phase!='wait' else None,rank=p.get('rank',0) if p else 0,gain=self.gain,duration=self.duration,players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
+        board=self.standings if p and cmd in ('join','mic') and d.get('resultsRound')!=self.round else None
+        return dict(standings=board,skipped=len(self.bench),total=len(self.players),lane=p['lane'] if p and self.phase!='wait' else None,rank=p.get('rank',0) if p else 0,gain=self.gain,duration=self.duration,players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
 race=Race()
 race_lock=threading.Lock()
 

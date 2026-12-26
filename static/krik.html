@@ -116,6 +116,20 @@ body:has(#tools.practice) #road{height:calc(100dvh - var(--horizon) - 38px)}
 #place span{color:var(--cyan)}
 #drive:has(#place:not([hidden])) #car{height:11svh}
 @media(max-height:700px){#phone{padding:2svh 0}#drive{margin-top:2svh}#info{font-size:14px}}
+#results{margin-top:2svh;font-variant-numeric:tabular-nums}
+#results h2{margin:0 0 1svh;font:900 italic 23px Arial}
+#resultNav{display:flex;gap:8px;margin:1.5svh 0}
+#resultNav button{flex:1;padding:12px 4px;font-size:15px}
+#findMe{background:var(--acid);color:#09101c}
+#resultList{max-height:54svh;overflow:auto;overscroll-behavior:contain;border-radius:12px;background:#101227}
+#results table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left;font:700 15px Arial}
+#results td,#results th{padding:14px 5px;border-bottom:1px solid #ffffff14;overflow-wrap:anywhere}
+#results th{position:sticky;top:0;background:#252640;color:var(--cyan);font-size:12px}
+#results tr>:first-child{width:17%;text-align:center}
+#results tr>:last-child{width:25%;text-align:right;padding-right:10px}
+#results tr.top{color:#ffd579}
+#results tr.mine{background:var(--acid);color:#09101c}
+#results caption{caption-side:bottom;padding:12px;color:#c3c4db;font-size:13px}
 </style>
 <section id="screen" hidden>
 <div id="lobby"><canvas id="city" width="800" height="100"></canvas><div id="arrived">НА ПАРКОВКЕ<b id="parkCount">0 / 400</b></div>
@@ -133,7 +147,13 @@ body:has(#tools.practice) #road{height:calc(100dvh - var(--horizon) - 38px)}
 <hr style="border:1px solid #28283b;margin:24px 0"><div class="flex"><button id="again">Реванш</button><button id="reset">Новый состав</button></div><p>Перетащи окно зала на проектор и нажми «На весь экран» или клавишу F. Звук включается в этом окне.</p></article>
 <article><div class="flex spread"><small>Гонщики</small><span id="ready"></span></div><p id="empty">Открой экран зала, чтобы показать гостям QR-код.</p><div id="roster"></div></article></div></main>
 <main id="phone" hidden><div class="logo">SCREAM<i>DRIVE</i></div><form id="join"><small>Гонки на голосах</small><h2>Заводи мотор!</h2><p>Голос набирает скорость. Кнопка BOOST удваивает её на 3 секунды один раз за гонку.</p><input required maxlength="14" placeholder="Твоё имя" autocomplete="off"><button class="primary">Включить микрофон</button><p>Первые 2 секунды помолчи для замера шума. Голос остаётся на телефоне.</p></form>
-<article id="standby" hidden><small>Заезд уже начался</small><h2>Ждём следующего старта</h2><p>К моменту старта телефон не подтвердил готовность. Оставь страницу открытой. Когда ведущий откроет регистрацию, снова включи микрофон.</p></article><div id="drive" hidden><small id="who"></small><div id="place" hidden><span id="placeLabel"></span><b id="position"></b><div id="fieldSize"></div></div><canvas id="car"></canvas><div id="big"></div><div id="bar"><div id="fill"></div></div><small id="speed"></small><button class="primary" id="boost" disabled>BOOST ×2</button><p id="info"></p><button id="resume" hidden>Включить микрофон</button></div></main><div id="msg" role="status"></div>
+<article id="standby" hidden><small>Заезд уже начался</small><h2>Ждём следующего старта</h2><p>К моменту старта телефон не подтвердил готовность. Оставь страницу открытой. Когда ведущий откроет регистрацию, снова включи микрофон.</p></article><section id="results" hidden>
+<h2>ИТОГИ ЗАЕЗДА</h2>
+<div id="summary"></div>
+<div id="resultNav"><button id="leaders">К лидерам ↑</button><button id="findMe">К себе</button></div>
+<div id="resultList"><table><caption>Трасса — процент пройденной дистанции</caption>
+<thead><tr><th>Место</th><th>Гонщик</th><th>Трасса</th></tr></thead><tbody id="finishRows"></tbody></table></div>
+</section><div id="drive" hidden><small id="who"></small><div id="place" hidden><span id="placeLabel"></span><b id="position"></b><div id="fieldSize"></div></div><canvas id="car"></canvas><div id="big"></div><div id="bar"><div id="fill"></div></div><small id="speed"></small><button class="primary" id="boost" disabled>BOOST ×2</button><p id="info"></p><button id="resume" hidden>Включить микрофон</button></div></main><div id="msg" role="status"></div>
 <script>
 const $=id=>document.getElementById(id), mode=location.protocol==='file:'?'demo':location.pathname.split('/').filter(Boolean).pop(), show=['demo','screen'].includes(mode), admin=mode==='host', demo=mode==='demo'
 $(show?'screen':admin?'host':'phone').hidden=false
@@ -567,7 +587,7 @@ function frame(t){
  if(!s)return
  let wait=s.phase==='wait',done=s.phase==='done',count=s.phase==='count',paused=s.phase==='pause',elapsed=demo||done||paused?0:Math.max(0,performance.now()-stamp),sec=Math.ceil(Math.max(0,s.ms-elapsed)/1000)
  if(show){auditorium(t,sec,wait,count,paused,done);return}
- if(!me||admin)return
+ if(!me||admin||done)return
  let [c,w,h]=surface('car'),z=Math.min(w/55,h/18)
  let left=Math.max(0,me.turbo-elapsed),running=!paused&&!done&&hot()&&cal
  let v=running?power*(left?2:1):0
@@ -623,6 +643,31 @@ async function api(data){
  update()
 }
 function gainText(){let g=Number($('gain').value);$('gainval').textContent=(g>0?'+':'')+g+' дБ'}
+let resultsRound=null
+function centerMe(){
+ const box=$('resultList'),row=box.querySelector('.mine')
+ if(row)box.scrollTop+=row.getBoundingClientRect().top-box.getBoundingClientRect().top-(box.clientHeight-row.offsetHeight)/2
+}
+$('findMe').onclick=centerMe
+$('leaders').onclick=()=>$('resultList').scrollTop=0
+function showResults(){
+ if(resultsRound===s.round)return
+ $('summary').textContent=s.rank?'Твоё место — '+s.rank+' из '+s.total:'Никто не сдвинулся со старта'
+ if(!s.standings)return
+ const body=$('finishRows')
+ body.replaceChildren()
+ for(const [rank,name,distance,color] of s.standings){
+  const row=body.insertRow(),mine=color===me.color
+  if(mine){row.className='mine';row.setAttribute('aria-current','true')}
+  else if(rank&&rank<=3)row.className='top'
+  row.insertCell().textContent=rank||'—'
+  row.insertCell().textContent=name+(mine?' · ТЫ':'')
+  row.insertCell().textContent=distance===1000?'Финиш':(distance/10).toFixed(1).replace('.',',')+'%'
+ }
+ resultsRound=s.round
+ window.scrollTo(0,0)
+ centerMe()
+}
 function update(){
  let wait=s.phase==='wait',done=s.phase==='done',paused=s.phase==='pause',cars=s.players,num=cars.filter(p=>p.ready).length
  if(admin){
@@ -642,6 +687,11 @@ function update(){
  $('rules').textContent='Яркие машины готовы  ///  '+s.duration/1000+' с'
  return
  }else{
+ if(!done||s.standby||!s.me){
+  $('results').hidden=true
+  resultsRound=null
+  $('finishRows').replaceChildren()
+ }
  $('standby').hidden=!s.standby
  if(s.standby){
   me=null;wantBoost=false
@@ -656,7 +706,8 @@ function update(){
  $('fieldSize').textContent='из '+s.total
  if(!me||done){if(stream||opening)stop();if(!me){socket?.close();token='';try{localStorage.removeItem('krikToken')}catch{}}}
  if(!me||me.used||s.phase!=='race')wantBoost=false
- $('join').hidden=!!me;$('drive').hidden=!me
+ $('join').hidden=!!me;$('drive').hidden=!me||done
+ if(done&&me){$('results').hidden=false;showResults()}
  if(me){$('who').textContent='№ '+numberOf(me)+' · '+me.name+(!wait?locationHint(s.total,s.lane):'');$('who').style.color=colors[me.color]}
  return
  }
@@ -691,7 +742,7 @@ async function poll(){
  try{
  if(show)await api({cmd:'view'})
  else if(admin){if(!acting&&logged)await api({cmd:'host'})}
- else if(token)await api({cmd:'mic',token,ready:hot()&&cal,power,round:s?.round,boost:wantBoost})
+ else if(token)await api({cmd:'mic',token,resultsRound,ready:hot()&&cal,power,round:s?.round,boost:wantBoost})
  }catch(e){warn('Восстанавливаем связь…')}
  let fast=['race','count'].includes(s?.phase)
  setTimeout(poll,s?.standby?1200:fast?(admin?500:show?120:Date.now()<retryAt?330:190):s?.phase==='done'?1100:show?350:admin?550:940+Math.random()*180)
