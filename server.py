@@ -273,6 +273,7 @@ class Race:
         clock=self.paused if self.phase=='pause' else t
         cars=[dict(used=bool(q['boost']),turbo=max(0,q['boost']-clock) if self.phase in ('race','pause') else 0,id=q['id'],name=q['name'],color=q['color'],ready=ready(q),x=round(q['x'],6),v=round(q['v'],3) if self.phase=='race' and t-q['seen']<750 else 0) for q in (([p] if p else []) if cmd in ('mic','join') else self.players.values())]
         board=self.standings if p and cmd in ('join','mic') and d.get('resultsRound')!=self.round else None
+        if cmd=='view' and self.standings:board=self.standings[:10]
         return dict(standings=board,skipped=len(self.bench),total=len(self.players),lane=p['lane'] if p and self.phase!='wait' else None,rank=p.get('rank',0) if p else 0,gain=self.gain,duration=self.duration,players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
 race=Race()
 race_lock=threading.Lock()
