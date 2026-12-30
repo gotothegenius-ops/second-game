@@ -145,6 +145,7 @@ class Race:
         self.bench={}
         self.gain=0
         self.duration=45000
+        self.skin='cars'
         self.reset()
     def reset(self):
         self.phase='wait'
@@ -201,6 +202,8 @@ class Race:
                 self.standings=[[q['rank'],q['name'],int(q['x']*1000),q['color']] for q in cars]
     def request(self,d,auth,t):
         cmd=d.get('cmd')
+        # A phone on the name entry screen only needs the appearance.
+        if cmd=='appearance':return dict(skin=self.skin)
         token=str(d.get('token',''))
         if self.phase=='wait' and (cmd!='mic' or t-self.last_sweep>1000):
             self.last_sweep=t
@@ -210,7 +213,7 @@ class Race:
         self.advance(t,p if cmd=='mic' else None)
         def ready(q):return q['ready'] and t-q['seen']<self.READY_MS
         if token in self.bench and cmd in ('join','mic'):
-            return dict(standby=True,phase=self.phase,round=self.round,players=[],ms=0)
+            return dict(standby=True,phase=self.phase,round=self.round,players=[],ms=0,skin=self.skin)
 
         if cmd=='join' and not p:
             name=' '.join(re.sub('[^а-яА-ЯёЁa-zA-Z0-9 _-]','',str(d.get('name',''))).split())[:14]
@@ -232,6 +235,10 @@ class Race:
         if cmd=='host':
             require(auth,'Проверь ключ ведущего')
             op=d.get('op')
+            if op=='skin':
+                require(self.phase=='wait','Скин можно выбрать до старта')
+                require(d.get('skin') in ('cars','winter'),'Неизвестный скин')
+                self.skin=d['skin']
             if op=='settings':
                 gain=int(d['gain'])
                 duration=int(d['duration'])
@@ -274,7 +281,7 @@ class Race:
         cars=[dict(used=bool(q['boost']),turbo=max(0,q['boost']-clock) if self.phase in ('race','pause') else 0,id=q['id'],name=q['name'],color=q['color'],ready=ready(q),x=round(q['x'],6),v=round(q['v'],3) if self.phase=='race' and t-q['seen']<750 else 0) for q in (([p] if p else []) if cmd in ('mic','join') else self.players.values())]
         board=self.standings if p and cmd in ('join','mic') and d.get('resultsRound')!=self.round else None
         if cmd=='view' and self.standings:board=self.standings[:10]
-        return dict(standings=board,skipped=len(self.bench),total=len(self.players),lane=p['lane'] if p and self.phase!='wait' else None,rank=p.get('rank',0) if p else 0,gain=self.gain,duration=self.duration,players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
+        return dict(skin=self.skin,standings=board,skipped=len(self.bench),total=len(self.players),lane=p['lane'] if p and self.phase!='wait' else None,rank=p.get('rank',0) if p else 0,gain=self.gain,duration=self.duration,players=cars,phase=self.phase,round=self.round,ms=ms,winner=self.winner,reason=self.reason,token=token if cmd=='join' else None,me=p and p['id'])
 race=Race()
 race_lock=threading.Lock()
 
